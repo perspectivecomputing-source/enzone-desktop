@@ -341,7 +341,7 @@ fun ComposeSettingsScreen(navController: NavController) {
 
         SettingsCard(title = "About") {
             SettingsRow("App", "Enzone")
-            SettingsRow("Version", "1.0.3")
+            SettingsRow("Version", "1.0.4")
             SettingsRow("Runtime", "Compose Desktop · JDK ${System.getProperty("java.version")}")
             SettingsRow("Providers loaded", APIHolder.allProviders.count { it.isRealProvider() }.toString())
         }
