@@ -96,38 +96,13 @@ class ProfileManager(
 
     fun signIn(profileId: String, pin: String?): ProfileOpResult {
         val profile = find(profileId) ?: return ProfileOpResult.Invalid("Profile not found")
-        if (blockedByKidsSession(profileId)) {
+        val current = _active.value
+        if (current != null && current.isKids && current.id != profileId && !_parentUnlocked.value) {
             return ProfileOpResult.Invalid("Enter the parent PIN to leave a kids profile")
         }
         check(profile, requirementToSignIn(profile), pin)?.let { return it }
         activate(profile)
         return ProfileOpResult.Done(profile)
-    }
-
-    /**
-     * Opens a PIN-protected profile after Touch ID succeeds. The PIN is not
-     * revealed or checked. A declined or missing fingerprint does not sign in
-     * and does not count toward the PIN lockout.
-     */
-    fun signInWithTouchId(profileId: String, touchId: TouchIdGate): TouchIdUnlock {
-        val profile = find(profileId) ?: return TouchIdUnlock.Blocked("Profile not found")
-        if (blockedByKidsSession(profileId)) {
-            return TouchIdUnlock.Blocked("Enter the parent PIN to leave a kids profile")
-        }
-        if (!profile.hasPin) {
-            activate(profile)
-            return TouchIdUnlock.SignedIn(profile)
-        }
-        return when (val outcome = touchId.authenticate("Unlock ${profile.name}")) {
-            TouchIdOutcome.Success -> {
-                activate(profile)
-                TouchIdUnlock.SignedIn(profile)
-            }
-            TouchIdOutcome.UsePin -> TouchIdUnlock.ChoosePin
-            TouchIdOutcome.Cancelled -> TouchIdUnlock.Cancelled
-            TouchIdOutcome.Unavailable -> TouchIdUnlock.Unavailable
-            is TouchIdOutcome.Failed -> TouchIdUnlock.Failed(outcome.message)
-        }
     }
 
     fun signOut(parentPin: String?): ProfileOpResult {
@@ -246,11 +221,6 @@ class ProfileManager(
             lastActiveId = profile.id
             persist()
         }
-    }
-
-    private fun blockedByKidsSession(targetId: String): Boolean {
-        val current = _active.value
-        return current != null && current.isKids && current.id != targetId && !_parentUnlocked.value
     }
 
     private fun check(profile: UserProfile?, requirement: AuthRequirement, pin: String?): ProfileOpResult? {

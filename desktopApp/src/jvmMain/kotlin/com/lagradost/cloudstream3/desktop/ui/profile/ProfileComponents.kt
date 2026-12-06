@@ -3,12 +3,10 @@ package com.lagradost.cloudstream3.desktop.ui.profile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,8 +37,6 @@ import com.lagradost.cloudstream3.desktop.profile.PinHasher
 import com.lagradost.cloudstream3.desktop.profile.ProfileAvatar
 import com.lagradost.cloudstream3.desktop.profile.KidsRatingGate
 import com.lagradost.cloudstream3.desktop.profile.Profiles
-import com.lagradost.cloudstream3.desktop.profile.TouchIdGate
-import com.lagradost.cloudstream3.desktop.profile.TouchIdUnlock
 import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.ui.components.PillTab
@@ -131,7 +127,6 @@ fun PinEntryDialog(
     verify: (String) -> AuthResult,
     onSuccess: (String) -> Unit,
     onDismiss: () -> Unit,
-    secondaryAction: Pair<String, () -> Unit>? = null,
 ) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -165,9 +160,6 @@ fun PinEntryDialog(
                 message?.let { Text(it, color = DesktopUi.TextMuted, style = MaterialTheme.typography.bodyMedium) }
                 PinField(pin, { pin = it; error = null }, "PIN", ::submit, Modifier.focusRequester(focus))
                 error?.let { Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
-                secondaryAction?.let { (label, action) ->
-                    TextButton(onClick = action) { Text(label, color = Color.White) }
-                }
             }
         },
         confirmButton = {
@@ -177,127 +169,6 @@ fun PinEntryDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = DesktopUi.TextMuted) } }
     )
-}
-
-private enum class UnlockMode { TouchId, Pin }
-
-/**
- * Profile unlock. Touch ID is the default when this Mac has a fingerprint
- * enrolled; "Use PIN" is always under it. Machines without Touch ID go
- * straight to the PIN. Parent-PIN prompts do not come through here.
- */
-@Composable
-fun ProfileUnlockDialog(
-    profileName: String,
-    touchId: TouchIdGate,
-    signInWithTouchId: () -> TouchIdUnlock,
-    verifyPin: (String) -> AuthResult,
-    onSuccess: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var mode by remember { mutableStateOf<UnlockMode?>(null) }
-    var touchAvailable by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var request by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-
-    fun beginTouchId() {
-        val id = ++request
-        busy = true
-        error = null
-        scope.launch {
-            val outcome = withContext(Dispatchers.IO) { signInWithTouchId() }
-            if (outcome is TouchIdUnlock.SignedIn) {
-                onSuccess()
-                return@launch
-            }
-            if (id != request) return@launch
-            busy = false
-            when (outcome) {
-                is TouchIdUnlock.SignedIn -> Unit
-                TouchIdUnlock.ChoosePin, TouchIdUnlock.Unavailable -> mode = UnlockMode.Pin
-                TouchIdUnlock.Cancelled -> Unit
-                is TouchIdUnlock.Failed -> error = outcome.message
-                is TouchIdUnlock.Blocked -> error = outcome.message
-            }
-        }
-    }
-
-    fun usePin() {
-        request++
-        touchId.cancel()
-        busy = false
-        error = null
-        mode = UnlockMode.Pin
-    }
-
-    LaunchedEffect(Unit) {
-        val ok = withContext(Dispatchers.IO) { touchId.available() }
-        touchAvailable = ok
-        if (ok) {
-            mode = UnlockMode.TouchId
-            beginTouchId()
-        } else {
-            mode = UnlockMode.Pin
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose { touchId.cancel() }
-    }
-
-    when (mode) {
-        null -> Unit
-        UnlockMode.Pin -> PinEntryDialog(
-            title = "Enter PIN for $profileName",
-            verify = verifyPin,
-            onSuccess = { onSuccess() },
-            onDismiss = onDismiss,
-            secondaryAction = if (touchAvailable) "Use Touch ID" to {
-                mode = UnlockMode.TouchId
-                beginTouchId()
-            } else null,
-        )
-        UnlockMode.TouchId -> AlertDialog(
-            onDismissRequest = {
-                touchId.cancel()
-                onDismiss()
-            },
-            containerColor = DesktopUi.SurfaceCard,
-            title = { Text(profileName, color = Color.White) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Fingerprint,
-                        contentDescription = "Touch ID",
-                        tint = Color.White,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = !busy) { beginTouchId() },
-                    )
-                    Text(
-                        if (busy) "Waiting for Touch ID…" else "Touch ID",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    error?.let { Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
-                    TextButton(onClick = ::usePin) { Text("Use PIN", color = Color.White) }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = {
-                    touchId.cancel()
-                    onDismiss()
-                }) { Text("Cancel", color = DesktopUi.TextMuted) }
-            },
-        )
-    }
 }
 
 /**

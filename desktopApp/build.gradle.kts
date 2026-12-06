@@ -86,31 +86,6 @@ compose.desktop {
             linux {
                 iconFile.set(iconsRoot.resolve("icon-linux.png"))
             }
-            appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
         }
-    }
-}
-
-val prepareTouchIdHelper = tasks.register<Exec>("prepareTouchIdHelper") {
-    val resources = layout.buildDirectory.dir("app-resources")
-    inputs.files(
-        "native/TouchIdPrompt.swift",
-        "native/EnzoneTouchId-Info.plist",
-        "native/build-touchid.sh",
-    )
-    outputs.dir(resources)
-    commandLine("bash", "native/build-touchid.sh", resources.get().asFile.absolutePath)
-}
-
-afterEvaluate {
-    listOf(
-        "prepareAppResources",
-        "run",
-        "createDistributable",
-        "createReleaseDistributable",
-        "packageDistributionForCurrentOS",
-        "packageDmg",
-    ).forEach { name ->
-        tasks.findByName(name)?.dependsOn(prepareTouchIdHelper)
     }
 }
