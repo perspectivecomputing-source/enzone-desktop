@@ -175,9 +175,6 @@ object DesktopRepositoryManager {
     suspend fun parseRepoUrl(url: String): String? = withContext(Dispatchers.IO) {
         val fixedUrl = url.trim()
         if (fixedUrl.matches(Regex("^[a-zA-Z0-9!_-]+$"))) {
-            // Known shortcodes with a direct URL — avoid cutt.ly when possible
-            knownShortcodeDirectUrl(fixedUrl)?.let { return@withContext it }
-
             val shortener = if (fixedUrl.startsWith("!")) {
                 "https://py.md/${fixedUrl.removePrefix("!")}"
             } else {
@@ -214,10 +211,6 @@ object DesktopRepositoryManager {
             return@withContext null
         }
         return@withContext fixedUrl
-    }
-
-    suspend fun addRepositoryFromShortcode(code: String): Repository? {
-        return addRepositoryFromInput(code.trim())
     }
 
     suspend fun fetchRepository(url: String): Repository? = withContext(Dispatchers.IO) {
