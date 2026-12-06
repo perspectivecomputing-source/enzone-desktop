@@ -7,13 +7,15 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
 
 enum class LibraryStatus(val id: String, val label: String) {
+    PLANTOWATCH("PLANTOWATCH", "Plan to Watch"),
     WATCHING("WATCHING", "Watching"),
-    COMPLETED("COMPLETED", "Completed"),
-    ONHOLD("ONHOLD", "On Hold"),
-    DROPPED("DROPPED", "Dropped"),
-    PLANTOWATCH("PLANTOWATCH", "Plan to Watch");
+    COMPLETED("COMPLETED", "Completed");
 
     companion object {
+        /**
+         * Unknown ids fall back to [WATCHING]. This also covers bookmarks saved with the removed
+         * ONHOLD/DROPPED statuses, which now show as Watching without a data migration.
+         */
         fun fromId(id: String?): LibraryStatus =
             entries.find { it.id.equals(id, ignoreCase = true) } ?: WATCHING
     }

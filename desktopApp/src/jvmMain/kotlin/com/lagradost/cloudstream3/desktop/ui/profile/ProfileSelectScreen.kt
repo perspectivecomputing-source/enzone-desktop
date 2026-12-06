@@ -44,8 +44,6 @@ import kotlinx.coroutines.withContext
 
 private data class EditorTarget(val profile: UserProfile?, val credential: String?)
 
-private enum class ParentPinStep { Create, Change }
-
 /**
  * "Who's watching?" gallery: click to switch, hover pencil to edit, + to add.
  * Shown at launch when nobody is signed in, and from the dock with [onBack] set,
@@ -61,8 +59,6 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
     val authPrompt = rememberAuthPrompt()
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
     var signingInto by remember { mutableStateOf<UserProfile?>(null) }
-    var parentStep by remember { mutableStateOf<ParentPinStep?>(null) }
-    var parentCredential by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     editing?.let { target ->
@@ -127,22 +123,6 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
                 AddProfileTile(onClick = { editing = EditorTarget(null, null) })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = {
-                        if (manager.hasParentPin()) {
-                            authPrompt.request(AuthRequirement.PARENT_PIN, null, "Current parent PIN") { cred ->
-                                parentCredential = cred
-                                parentStep = ParentPinStep.Change
-                            }
-                        } else {
-                            parentStep = ParentPinStep.Create
-                        }
-                    },
-                    shape = RoundedCornerShape(999.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, DesktopUi.Divider),
-                ) {
-                    Text(if (manager.hasParentPin()) "Change parent PIN" else "Set parent PIN", color = Color.White)
-                }
                 active?.takeIf { onBack != null }?.let { current ->
                     EscHint("back to ${current.name}")
                 }
@@ -165,20 +145,6 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
             },
             onSuccess = { signingInto = null },
             onDismiss = { signingInto = null },
-        )
-    }
-
-    parentStep?.let { step ->
-        CreatePinDialog(
-            title = if (step == ParentPinStep.Create) "Set parent PIN" else "New parent PIN",
-            message = "Needed to create or edit kids profiles, and to leave or unlock settings inside one.",
-            save = { manager.setParentPin(it, parentCredential).errorText() },
-            onSaved = {
-                parentStep = null
-                parentCredential = null
-                notice = "Parent PIN saved."
-            },
-            onDismiss = { parentStep = null; parentCredential = null },
         )
     }
 }

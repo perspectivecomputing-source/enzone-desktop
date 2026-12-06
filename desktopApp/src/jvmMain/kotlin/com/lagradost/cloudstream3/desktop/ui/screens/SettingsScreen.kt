@@ -13,7 +13,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
+import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
+import com.lagradost.cloudstream3.desktop.profile.Profiles
+import com.lagradost.cloudstream3.desktop.ui.profile.CreatePinDialog
+import com.lagradost.cloudstream3.desktop.ui.profile.errorText
+import com.lagradost.cloudstream3.desktop.ui.profile.rememberAuthPrompt
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
@@ -57,6 +62,27 @@ fun ComposeSettingsScreen(navController: NavController) {
 
     fun flash(text: String) {
         message = text
+    }
+
+    val authPrompt = rememberAuthPrompt()
+    var hasParentPin by remember { mutableStateOf(Profiles.manager.hasParentPin()) }
+    var showParentPinDialog by remember { mutableStateOf(false) }
+    var parentPinCredential by remember { mutableStateOf<String?>(null) }
+
+    authPrompt.Render()
+    if (showParentPinDialog) {
+        CreatePinDialog(
+            title = if (hasParentPin) "New parent PIN" else "Set parent PIN",
+            message = "Needed to create or edit kids profiles, and to leave or unlock settings inside one.",
+            save = { Profiles.manager.setParentPin(it, parentPinCredential).errorText() },
+            onSaved = {
+                showParentPinDialog = false
+                parentPinCredential = null
+                hasParentPin = true
+                flash("Parent PIN saved.")
+            },
+            onDismiss = { showParentPinDialog = false; parentPinCredential = null },
+        )
     }
 
     Column(
@@ -169,6 +195,31 @@ fun ComposeSettingsScreen(navController: NavController) {
                 ) {
                     Text("Clear search history", color = Color.White)
                 }
+            }
+        }
+
+        SettingsCard(title = "Parent PIN") {
+            Text(
+                "Needed to create or edit kids profiles, leave a kids profile, and open Settings or Extensions inside one.",
+                color = Color(0xFF9CA3AF),
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedButton(
+                onClick = {
+                    if (hasParentPin) {
+                        authPrompt.request(AuthRequirement.PARENT_PIN, null, "Current parent PIN") { cred ->
+                            parentPinCredential = cred
+                            showParentPinDialog = true
+                        }
+                    } else {
+                        showParentPinDialog = true
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(999.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3F3F46)),
+            ) {
+                Text(if (hasParentPin) "Change parent PIN" else "Set parent PIN", color = Color.White)
             }
         }
 

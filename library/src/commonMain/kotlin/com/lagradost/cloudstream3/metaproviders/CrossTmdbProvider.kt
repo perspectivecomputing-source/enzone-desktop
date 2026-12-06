@@ -31,8 +31,12 @@ class CrossTmdbProvider : TmdbProvider() {
         return Regex("""[^a-zA-Z0-9-]""").replace(name, "")
     }
 
+    // TMDB and Trakt are metadata sources with no streams. Calling their search(name) would throw
+    // NotImplementedError, which is an Error and escaped the catch below, so they're excluded.
     private val validApis
-        get() = apis.filter { it.lang == this.lang && it::class != this::class }
+        get() = apis.filter {
+            it.lang == this.lang && it::class != this::class && it !is TmdbProvider && it !is TraktProvider
+        }
     //.distinctBy { it.uniqueId }
 
     @Serializable
@@ -53,7 +57,7 @@ class CrossTmdbProvider : TmdbProvider() {
                 getApiFromNameNull(apiName)?.let {
                     try {
                         it.loadLinks(data, isCasting, subtitleCallback, callback)
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
                         logError(e)
                     }
                 }
@@ -82,7 +86,7 @@ class CrossTmdbProvider : TmdbProvider() {
                     val data = validApis.amap { api ->
                         try {
                             if (api.supportedTypes.contains(TvType.Movie)) { //|| api.supportedTypes.contains(TvType.AnimeMovie)
-                                return@amap api.search(this.name)?.first {
+                                return@amap api.search(this.name, 1)?.items?.firstOrNull {
                                     if (filterName(it.name).equals(
                                             matchName,
                                             ignoreCase = true
@@ -90,9 +94,9 @@ class CrossTmdbProvider : TmdbProvider() {
                                     ) {
                                         if (it is MovieSearchResponse)
                                             if (it.year != null && this.year != null && it.year != this.year) // if year exist then do a check
-                                                return@first false
+                                                return@firstOrNull false
 
-                                        return@first true
+                                        return@firstOrNull true
                                     }
                                     false
                                 }?.let { search ->
@@ -105,7 +109,8 @@ class CrossTmdbProvider : TmdbProvider() {
                                 }
                             }
                             null
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
+                            // Throwable, not Exception: a provider that doesn't implement a method throws Error.
                             logError(e)
                             null
                         }

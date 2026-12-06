@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.desktop.library.LetterboxdImport
+import com.lagradost.cloudstream3.desktop.storage.WatchStatusSync
 import com.lagradost.cloudstream3.desktop.storage.DesktopBookmark
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.player.PlayerLinkHandler
@@ -300,6 +302,9 @@ fun DetailsContent(navController: NavController, provider: MainAPI, data: LoadRe
                                             status = status.id
                                         )
                                     )
+                                    if (provider.name != LetterboxdImport.PROVIDER_NAME) {
+                                        LetterboxdImport.removePlaceholdersFor(data.name)
+                                    }
                                     libraryStatus = status
                                     statusMenuOpen = false
                                 }
@@ -442,6 +447,12 @@ fun DetailsContent(navController: NavController, provider: MainAPI, data: LoadRe
                         }
                     }
                     is TvSeriesLoadResponse -> {
+                        // Lets playback know when every episode of this show has been completed.
+                        LaunchedEffect(data.url) {
+                            withContext(Dispatchers.IO) {
+                                WatchStatusSync.rememberEpisodes(provider.name, data.url, data.episodes)
+                            }
+                        }
                         val seasons = data.episodes.mapNotNull { it.season }.distinct().sorted()
                         var selectedSeason by remember { mutableStateOf(seasons.firstOrNull() ?: 1) }
 

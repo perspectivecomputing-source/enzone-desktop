@@ -13,6 +13,9 @@ data class DesktopBookmark(
     val apiName: String,
     val posterUrl: String?,
     val status: String = LibraryStatus.WATCHING.id,
+    // When the bookmark was added or its status last changed (epoch millis). 0 means unknown,
+    // which happens for entries saved before this field existed. addBookmark/setBookmarkStatus stamp it.
+    val updatedAt: Long = 0L,
 )
 
 data class WatchHistory(
@@ -28,8 +31,23 @@ data class WatchHistory(
     
     val position: Long, // watched time in seconds
     val duration: Long, // total duration in seconds
-    val updateTime: Long = System.currentTimeMillis()
+    val updateTime: Long = System.currentTimeMillis(),
+    // Set from the last save: true when that viewing passed 85%. Kept separately because
+    // position is cleared at 95% for Continue Watching.
+    val completed: Boolean = false,
 )
+
+/**
+ * Newest first by [DesktopBookmark.updatedAt]. Ties (same added date, or legacy entries with no
+ * timestamp) fall back to list position, where a later entry was added later.
+ */
+internal fun newestFirst(bookmarks: List<DesktopBookmark>): List<DesktopBookmark> =
+    bookmarks.withIndex()
+        .sortedWith(
+            compareByDescending<IndexedValue<DesktopBookmark>> { it.value.updatedAt }
+                .thenByDescending { it.index }
+        )
+        .map { it.value }
 
 object DesktopDataStore {
     @PublishedApi internal val mapper: ObjectMapper = JsonKeyStore.mapper
@@ -105,7 +123,9 @@ object DesktopDataStore {
         val current = getBookmarks().toMutableList()
         // Remove if already exists to update it
         current.removeAll { it.id == bookmark.id }
-        current.add(bookmark)
+        // Callers may pass a real added date (Letterboxd import); otherwise it's added now.
+        val stamped = if (bookmark.updatedAt > 0) bookmark else bookmark.copy(updatedAt = System.currentTimeMillis())
+        current.add(stamped)
         setKey(BOOKMARKS_KEY, current)
     }
 
@@ -126,15 +146,17 @@ object DesktopDataStore {
         val current = getBookmarks().toMutableList()
         val idx = current.indexOfFirst { it.id == id }
         if (idx >= 0) {
-            current[idx] = current[idx].copy(status = status.id)
+            current[idx] = current[idx].copy(status = status.id, updatedAt = System.currentTimeMillis())
             setKey(BOOKMARKS_KEY, current)
         }
     }
 
     fun getBookmarksByStatus(status: LibraryStatus?): List<DesktopBookmark> {
         val all = getBookmarks()
-        return if (status == null) all
-        else all.filter { LibraryStatus.fromId(it.status) == status }
+        if (status == null) return all
+        val filtered = all.withIndex().filter { LibraryStatus.fromId(it.value.status) == status }
+        return if (status == LibraryStatus.PLANTOWATCH) newestFirst(filtered.map { it.value })
+        else filtered.map { it.value }
     }
 
     // --- Watch History Logic ---
@@ -181,19 +203,26 @@ object DesktopDataStore {
     }
 
     fun setLastWatched(history: WatchHistory) {
+        val completed = WatchStatusSync.isCompleted(history.position, history.duration)
         // 95% completion rule (matches Android GeneratorPlayer.getPos / DataStoreHelper)
         val finalPosition = if (history.duration > 0 && (history.position * 100 / history.duration) >= 95) {
             0L
         } else {
             history.position
         }
-        
-        val newHistory = history.copy(position = finalPosition, updateTime = System.currentTimeMillis())
-        
+
+        val newHistory = history.copy(
+            position = finalPosition,
+            completed = completed,
+            updateTime = System.currentTimeMillis(),
+        )
+
         val current = getAllWatchHistory().toMutableList()
         current.removeAll { it.parentId == history.parentId }
         current.add(newHistory)
         setKey(WATCH_HISTORY_KEY, current)
+
+        WatchStatusSync.onProgress(newHistory)
     }
 
     fun getLastWatched(parentId: String): WatchHistory? {

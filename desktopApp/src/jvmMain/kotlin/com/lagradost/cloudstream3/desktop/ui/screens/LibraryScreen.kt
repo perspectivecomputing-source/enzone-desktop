@@ -29,6 +29,20 @@ import com.lagradost.cloudstream3.desktop.storage.DesktopBookmark
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.storage.LibraryStatus
 import com.lagradost.cloudstream3.desktop.ui.components.PillTabs
+import com.lagradost.cloudstream3.desktop.library.LetterboxdImport
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +50,11 @@ fun ComposeLibraryScreen(navController: NavController) {
     val bookmarksState = remember { mutableStateListOf<DesktopBookmark>() }
     var statusFilter by remember { mutableStateOf<LibraryStatus?>(null) }
     var showError by remember { mutableStateOf<String?>(null) }
+    var importOutcomes by remember { mutableStateOf<List<LetterboxdImport.Outcome>?>(null) }
+    // Written from the import coroutine's worker threads, so it must be a thread-safe StateFlow.
+    val importProgress = remember { MutableStateFlow<Pair<Int, Int>?>(null) }
+    val progress by importProgress.collectAsState()
+    val scope = rememberCoroutineScope()
 
     fun reload() {
         bookmarksState.clear()
@@ -51,14 +70,57 @@ fun ComposeLibraryScreen(navController: NavController) {
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PillTabs(
-            tabs = tabLabels,
-            selectedIndex = selectedTab.coerceAtLeast(0),
-            onSelected = { index ->
-                statusFilter = if (index == 0) null else LibraryStatus.entries[index - 1]
-            },
-            scrollable = true
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                PillTabs(
+                    tabs = tabLabels,
+                    selectedIndex = selectedTab.coerceAtLeast(0),
+                    onSelected = { index ->
+                        statusFilter = if (index == 0) null else LibraryStatus.entries[index - 1]
+                    },
+                    scrollable = true
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    val file = pickWatchlistCsv() ?: return@OutlinedButton
+                    scope.launch {
+                        try {
+                            val films = withContext(Dispatchers.IO) { LetterboxdImport.parseCsv(file) }
+                            if (films.isEmpty()) {
+                                showError = "No films were found in that file."
+                                return@launch
+                            }
+                            importProgress.value = 0 to films.size
+                            val outcomes = withContext(Dispatchers.IO) {
+                                LetterboxdImport.import(films) { done, total -> importProgress.value = done to total }
+                            }
+                            importOutcomes = outcomes
+                            reload()
+                        } catch (e: IllegalArgumentException) {
+                            showError = e.message ?: "That file couldn't be read."
+                        } catch (e: Exception) {
+                            showError = "Import failed: ${e.message ?: e::class.simpleName}"
+                        } finally {
+                            importProgress.value = null
+                        }
+                    }
+                },
+                enabled = progress == null,
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, Color(0xFF3F3F46)),
+            ) {
+                Text(
+                    progress?.let { (done, total) -> "Importing $done/$total…" } ?: "Import Letterboxd watchlist",
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
 
         Box(modifier = Modifier.fillMaxSize().weight(1f)) {
             if (bookmarksState.isEmpty()) {
@@ -104,8 +166,11 @@ fun ComposeLibraryScreen(navController: NavController) {
                         BookmarkCard(
                             bookmark = bookmark,
                             onClick = {
+                                // Imported films aren't linked to a source yet, so take the user to search for one.
                                 val provider = APIHolder.getApiFromNameNull(bookmark.apiName)
-                                if (provider != null) {
+                                if (bookmark.apiName == LetterboxdImport.PROVIDER_NAME) {
+                                    navController.navigate(Screen.Search(bookmark.name))
+                                } else if (provider != null) {
                                     navController.navigate(Screen.Details(provider, bookmark.url))
                                 } else {
                                     showError = "The provider '${bookmark.apiName}' is not loaded. Please install or enable it first."
@@ -122,6 +187,10 @@ fun ComposeLibraryScreen(navController: NavController) {
         }
     }
 
+    importOutcomes?.let { outcomes ->
+        ImportSummaryDialog(outcomes, onDismiss = { importOutcomes = null })
+    }
+
     if (showError != null) {
         AlertDialog(
             onDismissRequest = { showError = null },
@@ -132,6 +201,66 @@ fun ComposeLibraryScreen(navController: NavController) {
             }
         )
     }
+}
+
+/** Native file picker for the Letterboxd export. Call on the UI thread. */
+private fun pickWatchlistCsv(): File? {
+    val dialog = FileDialog(null as Frame?, "Choose your Letterboxd watchlist.csv", FileDialog.LOAD).apply {
+        setFilenameFilter { _, n -> n.lowercase().endsWith(".csv") }
+        isVisible = true
+    }
+    val file = dialog.file ?: return null
+    return File(dialog.directory, file)
+}
+
+@Composable
+private fun ImportSummaryDialog(outcomes: List<LetterboxdImport.Outcome>, onDismiss: () -> Unit) {
+    val added = outcomes.count { it.status == LetterboxdImport.Status.ADDED }
+    val already = outcomes.count { it.status == LetterboxdImport.Status.ALREADY_IN_LIBRARY }
+    val unresolved = outcomes.filter {
+        it.status == LetterboxdImport.Status.NOT_FOUND ||
+            it.status == LetterboxdImport.Status.AMBIGUOUS ||
+            it.status == LetterboxdImport.Status.FAILED
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Watchlist imported", color = Color.White) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Added $added · Already in library $already · Need a look ${unresolved.size}",
+                    color = Color.White
+                )
+                if (unresolved.isNotEmpty()) {
+                    Text(
+                        "These couldn't be matched safely. Search for them and add them by hand.",
+                        color = Color(0xFFD1D5DB),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Column(
+                        modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        unresolved.forEach { outcome ->
+                            val title = outcome.film.year?.let { "${outcome.film.name} ($it)" } ?: outcome.film.name
+                            val reason = when (outcome.status) {
+                                LetterboxdImport.Status.NOT_FOUND -> "no match"
+                                LetterboxdImport.Status.AMBIGUOUS -> "several matches"
+                                else -> "search failed"
+                            }
+                            Text("$title — $reason", color = Color(0xFFD1D5DB), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
+            ) { Text("OK", color = Color.Black) }
+        }
+    )
 }
 
 @Composable

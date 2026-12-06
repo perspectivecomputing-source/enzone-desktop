@@ -26,7 +26,8 @@ import com.lagradost.cloudstream3.desktop.ui.screens.ComposeSettingsScreen
 
 sealed class Screen {
     object Home : Screen()
-    object Search : Screen()
+    /** [initialQuery] pre-fills the box and runs the search, e.g. from a Plan to Watch item. */
+    data class Search(val initialQuery: String? = null) : Screen()
     object Library : Screen()
     object Downloads : Screen()
     object Settings : Screen()
@@ -45,22 +46,27 @@ sealed class Screen {
 class NavController {
     var currentScreen: Screen by mutableStateOf(Screen.Home)
 
+    // Screens we came from. Back returns to the most recent one, so it always goes to the previous screen.
+    private val backStack = ArrayDeque<Screen>()
+
     fun navigate(screen: Screen) {
+        if (screen != currentScreen) {
+            backStack.addLast(currentScreen)
+            if (backStack.size > MAX_BACK_STACK) backStack.removeFirst()
+        }
         currentScreen = screen
         DesktopDebugLog.currentScreen = screenLabel(screen)
         DesktopDebugLog.selection("navigate -> ${DesktopDebugLog.currentScreen}")
     }
 
     fun goBack() {
-        currentScreen = when (val current = currentScreen) {
-            is Screen.Details -> Screen.Home
-            is Screen.Links -> Screen.Details(current.provider, current.history.showUrl)
-            is Screen.Player -> Screen.Details(current.provider, current.history.showUrl)
-            is Screen.Extensions -> Screen.Settings
-            else -> Screen.Home
-        }
+        currentScreen = backStack.removeLastOrNull() ?: Screen.Home
         DesktopDebugLog.currentScreen = screenLabel(currentScreen)
         DesktopDebugLog.selection("back -> ${DesktopDebugLog.currentScreen}")
+    }
+
+    private companion object {
+        const val MAX_BACK_STACK = 50
     }
 
     private fun screenLabel(screen: Screen): String = when (screen) {
@@ -111,7 +117,7 @@ private fun WindowScope.ProfileContent(navController: NavController) {
             ComposeHomeScreen(navController)
         }
         is Screen.Search -> DesktopAppShell(navController) {
-            ComposeSearchScreen(navController)
+            ComposeSearchScreen(navController, screen.initialQuery)
         }
         is Screen.Library -> DesktopAppShell(navController) {
             ComposeLibraryScreen(navController)

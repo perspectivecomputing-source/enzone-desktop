@@ -33,8 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ComposeSearchScreen(navController: NavController) {
-    var searchQuery by remember { mutableStateOf("") }
+fun ComposeSearchScreen(navController: NavController, initialQuery: String? = null) {
+    var searchQuery by remember { mutableStateOf(initialQuery.orEmpty()) }
     var searchHistory by remember { mutableStateOf(DesktopSettings.searchHistory()) }
     var isLoadingSearch by remember { mutableStateOf(false) }
     var searchResultsGrouped by remember { mutableStateOf<List<Pair<MainAPI, List<SearchResponse>>>?>(null) }
@@ -74,6 +74,10 @@ fun ComposeSearchScreen(navController: NavController) {
                 isLoadingSearch = false
             }
         }
+    }
+
+    LaunchedEffect(initialQuery) {
+        initialQuery?.takeIf { it.isNotBlank() }?.let { runSearch(it) }
     }
 
     Column(

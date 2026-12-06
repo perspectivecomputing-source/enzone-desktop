@@ -131,7 +131,7 @@ private fun LeftDock(
         }
         DockNavButton(
             selected = current is Screen.Search,
-            onClick = { onNavigate(Screen.Search) }
+            onClick = { onNavigate(Screen.Search()) }
         ) {
             Icon(
                 Icons.Default.Search,
