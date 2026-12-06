@@ -325,13 +325,16 @@ private fun BookmarkCard(
                     textAlign = TextAlign.Center,
                     color = Color.White
                 )
-                Text(
-                    text = bookmark.apiName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                // Letterboxd placeholders aren't linked to a source yet, so there's no source to name.
+                if (bookmark.apiName != LetterboxdImport.PROVIDER_NAME) {
+                    Text(
+                        text = bookmark.apiName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
