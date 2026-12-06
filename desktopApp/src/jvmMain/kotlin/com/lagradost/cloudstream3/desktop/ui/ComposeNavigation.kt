@@ -133,7 +133,10 @@ private fun WindowScope.ProfileContent(navController: NavController) {
         }
         is Screen.Profile -> DesktopAppShell(navController) {
             ParentalGate("Switching profiles") {
-                ProfileSelectScreen(onBack = { navController.navigate(Screen.Home) })
+                ProfileSelectScreen(
+                    onBack = { navController.navigate(Screen.Home) },
+                    onOpenSettings = { navController.navigate(Screen.Settings) },
+                )
             }
         }
     }

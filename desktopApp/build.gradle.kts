@@ -86,44 +86,6 @@ compose.desktop {
             linux {
                 iconFile.set(iconsRoot.resolve("icon-linux.png"))
             }
-            appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
         }
-    }
-}
-
-val prepareTouchIdHelper = tasks.register<Exec>("prepareTouchIdHelper") {
-    val resources = layout.buildDirectory.dir("app-resources")
-    inputs.files(
-        "native/TouchIdPrompt.swift",
-        "native/EnzoneTouchId-Info.plist",
-        "native/build-touchid.sh",
-    )
-    outputs.dir(resources)
-    commandLine("bash", "native/build-touchid.sh", resources.get().asFile.absolutePath)
-}
-
-// Packaging copies the helper into the app without its execute bit, and MacTouchId runs it from
-// the packaged resources folder. This Exec task restores the bit after createDistributable.
-val packagedTouchIdHelper = layout.buildDirectory.dir(
-    "compose/binaries/main/app/Enzone.app/Contents/app/resources/EnzoneTouchId.app/Contents/MacOS"
-).get().asFile.resolve("EnzoneTouchId").absolutePath
-val restoreTouchIdHelperMode = tasks.register<Exec>("restoreTouchIdHelperMode") {
-    commandLine("sh", "-c", "[ -f '$packagedTouchIdHelper' ] && chmod +x '$packagedTouchIdHelper' || true")
-}
-tasks.matching { it.name == "createDistributable" }.configureEach {
-    finalizedBy(restoreTouchIdHelperMode)
-}
-
-tasks.configureEach {
-    if (name in setOf(
-            "prepareAppResources",
-            "run",
-            "createDistributable",
-            "createReleaseDistributable",
-            "packageDistributionForCurrentOS",
-            "packageDmg",
-        )
-    ) {
-        dependsOn(prepareTouchIdHelper)
     }
 }

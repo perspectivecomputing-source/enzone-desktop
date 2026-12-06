@@ -1,18 +1,16 @@
 package com.lagradost.cloudstream3.desktop.ui.profile
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,7 +19,6 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.desktop.repo.ProfileExtensions
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.ContentRestrictions
-import com.lagradost.cloudstream3.desktop.profile.ProfileAvatar
 import com.lagradost.cloudstream3.desktop.profile.ProfileDraft
 import com.lagradost.cloudstream3.desktop.profile.ProfileManager
 import com.lagradost.cloudstream3.desktop.profile.ProfileOpResult
@@ -37,9 +34,6 @@ import com.lagradost.cloudstream3.desktop.ui.enzoneTextFieldColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 
 fun ProfileOpResult.errorText(): String? = when (this) {
     is ProfileOpResult.Done -> null
@@ -64,7 +58,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
 
     var credential by remember { mutableStateOf(initialCredential) }
     var name by remember { mutableStateOf(existing?.name ?: "") }
-    var avatar by remember { mutableStateOf(existing?.avatar ?: ProfileAvatar(presetIndex = profileCount % AVATAR_PRESET_COUNT)) }
+    var avatarPresetId by remember { mutableStateOf(existing?.avatarPresetId ?: AvatarPresets[profileCount % AvatarPresets.size].id) }
     var type by remember { mutableStateOf(existing?.type ?: ProfileType.ADULT) }
     var restrictions by remember { mutableStateOf(existing?.restrictions ?: ContentRestrictions()) }
     var hasPin by remember { mutableStateOf(existing?.hasPin ?: false) }
@@ -88,7 +82,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
         }
     }
 
-    fun draft() = ProfileDraft(name, avatar, type, restrictions)
+    fun draft() = ProfileDraft(name, avatarPresetId, type, restrictions)
 
     fun createWith(parentPin: String?) {
         val pin = if (requirePin) newPin else null
@@ -133,7 +127,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
 
         EditorCard("Name & avatar") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ProfileAvatarImage(avatar, name.ifBlank { "?" }, 88.dp)
+                ProfileAvatar(avatarPresetId, 88.dp, contentDescription = name.ifBlank { "?" })
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(ProfileManager.MAX_NAME_LENGTH); error = null },
@@ -143,33 +137,17 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
                     modifier = Modifier.weight(1f)
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(AVATAR_PRESET_COUNT) { index ->
-                    val preset = ProfileAvatar(presetIndex = index)
-                    ProfileAvatarImage(
-                        preset, name.ifBlank { "?" }, 48.dp,
-                        selected = avatar == preset,
-                        modifier = Modifier.clickable { avatar = preset }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AvatarPresets.forEach { preset ->
+                    ProfileAvatar(
+                        preset.id, 40.dp,
+                        selected = avatarPresetId == preset.id,
+                        contentDescription = preset.name,
+                        modifier = Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { avatarPresetId = preset.id }
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            pickImageFile()?.let { file ->
-                                runCatching { manager.importAvatarImage(file) }
-                                    .onSuccess { avatar = ProfileAvatar(customImagePath = it.absolutePath) }
-                                    .onFailure { error = "Couldn't use that image." }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (avatar.customImagePath != null) {
-                        ProfileAvatarImage(avatar, name, 48.dp, selected = true)
-                    } else {
-                        Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Choose image", tint = DesktopUi.TextMuted)
-                    }
                 }
             }
         }
@@ -350,14 +328,4 @@ private fun PinTextField(value: String, onValueChange: (String) -> Unit, label: 
         colors = enzoneTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
     )
-}
-
-/** Native NSOpenPanel; only the picked file is exposed to the app. Call on the UI thread. */
-private fun pickImageFile(): File? {
-    val dialog = FileDialog(null as Frame?, "Choose a profile picture", FileDialog.LOAD).apply {
-        setFilenameFilter { _, n -> n.lowercase().let { it.endsWith(".png") || it.endsWith(".jpg") || it.endsWith(".jpeg") } }
-        isVisible = true
-    }
-    val file = dialog.file ?: return null
-    return File(dialog.directory, file)
 }

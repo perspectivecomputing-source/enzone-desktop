@@ -18,7 +18,7 @@ sealed class ProfileOpResult {
 
 data class ProfileDraft(
     val name: String,
-    val avatar: ProfileAvatar = ProfileAvatar(),
+    val avatarPresetId: String = DEFAULT_AVATAR_PRESET_ID,
     val type: ProfileType = ProfileType.ADULT,
     val restrictions: ContentRestrictions = ContentRestrictions(),
 )
@@ -54,6 +54,9 @@ class ProfileManager(
         val doc = repository.load()
         lastActiveId = doc.lastActiveId
         _profiles.value = doc.profiles
+        // Older files stored image avatars. Those fields are ignored on load, so every old profile
+        // is already on the default preset; rewriting the file drops the leftovers.
+        if (doc.profiles.isNotEmpty() && doc.version < ProfilesDocument.CURRENT_VERSION) persist()
         if (doc.profiles.isEmpty()) {
             val main = UserProfile(id = newId(), name = "Main")
             if (legacyData.isNotEmpty()) {
@@ -104,32 +107,6 @@ class ProfileManager(
         return ProfileOpResult.Done(profile)
     }
 
-    /**
-     * Opens a PIN-protected profile after Touch ID succeeds. The PIN is not
-     * revealed or checked. A declined or missing fingerprint does not sign in
-     * and does not count toward the PIN lockout.
-     */
-    fun signInWithTouchId(profileId: String, touchId: TouchIdGate): TouchIdUnlock {
-        val profile = find(profileId) ?: return TouchIdUnlock.Blocked("Profile not found")
-        if (blockedByKidsSession(profileId)) {
-            return TouchIdUnlock.Blocked("Enter the parent PIN to leave a kids profile")
-        }
-        if (!profile.hasPin) {
-            activate(profile)
-            return TouchIdUnlock.SignedIn(profile)
-        }
-        return when (val outcome = touchId.authenticate("Unlock ${profile.name}")) {
-            TouchIdOutcome.Success -> {
-                activate(profile)
-                TouchIdUnlock.SignedIn(profile)
-            }
-            TouchIdOutcome.UsePin -> TouchIdUnlock.ChoosePin
-            TouchIdOutcome.Cancelled -> TouchIdUnlock.Cancelled
-            TouchIdOutcome.Unavailable -> TouchIdUnlock.Unavailable
-            is TouchIdOutcome.Failed -> TouchIdUnlock.Failed(outcome.message)
-        }
-    }
-
     fun signOut(parentPin: String?): ProfileOpResult {
         check(_active.value, requirementToSignOut(), parentPin)?.let { return it }
         activate(null)
@@ -166,7 +143,7 @@ class ProfileManager(
         val profile = UserProfile(
             id = newId(),
             name = draft.name.trim(),
-            avatar = draft.avatar,
+            avatarPresetId = draft.avatarPresetId,
             type = draft.type,
             hasPin = pin != null,
             restrictions = draft.restrictions,
@@ -185,13 +162,9 @@ class ProfileManager(
         check(existing, requirementToManage(existing), credential)?.let { return it }
         val updated = existing.copy(
             name = draft.name.trim(),
-            avatar = draft.avatar,
+            avatarPresetId = draft.avatarPresetId,
             restrictions = if (existing.isKids) draft.restrictions else existing.restrictions,
         )
-        val oldImage = existing.avatar.customImagePath
-        if (oldImage != null && oldImage != updated.avatar.customImagePath) {
-            File(oldImage).takeIf { it.startsWith(profilesRoot) }?.delete()
-        }
         replace(updated)
         return ProfileOpResult.Done(updated)
     }
@@ -221,20 +194,10 @@ class ProfileManager(
         persist()
         if (_active.value?.id == profileId) activate(null)
         profileDir(profileId).deleteRecursively()
-        existing.avatar.customImagePath?.let(::File)?.takeIf { it.startsWith(profilesRoot) }?.delete()
         return ProfileOpResult.Done()
     }
 
     fun profileDir(profileId: String): File = File(profilesRoot, profileId)
-
-    /** Copies a user-picked image next to the profile data so the original can move or vanish. */
-    fun importAvatarImage(source: File): File {
-        val dir = File(profilesRoot, "avatars").apply { mkdirs() }
-        val ext = source.extension.lowercase().ifEmpty { "png" }
-        val target = File(dir, "${newId()}.$ext")
-        source.copyTo(target)
-        return target
-    }
 
     private fun storeFor(profileId: String) = JsonKeyStore(File(profileDir(profileId), "datastore.json"))
 

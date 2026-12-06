@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +33,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lagradost.cloudstream3.desktop.platform.MacTouchId
 import com.lagradost.cloudstream3.desktop.profile.AuthResult
 import com.lagradost.cloudstream3.desktop.profile.ProfileOpResult
 import com.lagradost.cloudstream3.desktop.profile.Profiles
@@ -48,10 +48,11 @@ private data class EditorTarget(val profile: UserProfile?, val credential: Strin
  * "Who's watching?" gallery: click to switch, hover pencil to edit, + to add.
  * Shown at launch when nobody is signed in, and from the dock with [onBack] set,
  * where Esc or clicking the current profile returns to what you were doing.
+ * [onOpenSettings] adds a Settings button; settings has no dock icon of its own.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
+fun ProfileSelectScreen(onBack: (() -> Unit)? = null, onOpenSettings: (() -> Unit)? = null) {
     val manager = Profiles.manager
     val profiles by manager.profiles.collectAsState()
     val active by manager.active.collectAsState()
@@ -122,11 +123,7 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
                 }
                 AddProfileTile(onClick = { editing = EditorTarget(null, null) })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                active?.takeIf { onBack != null }?.let { current ->
-                    EscHint("back to ${current.name}")
-                }
-            }
+            onOpenSettings?.let { SettingsButton(it) }
             notice?.let { Text(it, color = DesktopUi.TextMuted) }
         }
     }
@@ -134,11 +131,9 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
     authPrompt.Render()
 
     signingInto?.let { profile ->
-        ProfileUnlockDialog(
-            profileName = profile.name,
-            touchId = MacTouchId,
-            signInWithTouchId = { manager.signInWithTouchId(profile.id, MacTouchId) },
-            verifyPin = { pin ->
+        PinEntryDialog(
+            title = profile.name,
+            verify = { pin ->
                 when (val result = manager.signIn(profile.id, pin)) {
                     is ProfileOpResult.Done -> AuthResult.Success
                     is ProfileOpResult.AuthFailed -> result.result
@@ -147,23 +142,24 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
             },
             onSuccess = { signingInto = null },
             onDismiss = { signingInto = null },
-            onNotice = { notice = it },
         )
     }
 }
 
 @Composable
-private fun EscHint(label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "esc",
-            color = DesktopUi.TextMuted,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier
-                .border(1.dp, DesktopUi.Divider, RoundedCornerShape(5.dp))
-                .padding(horizontal = 5.dp, vertical = 1.dp)
-        )
-        Text(label, color = DesktopUi.TextMuted, style = MaterialTheme.typography.labelMedium)
+private fun SettingsButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .border(1.dp, DesktopUi.Divider, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Default.Settings, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Text("Settings", color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -182,18 +178,12 @@ private fun ProfileTile(profile: UserProfile, isCurrent: Boolean, onClick: () ->
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .then(if (isCurrent) Modifier.border(2.dp, Color.White, CircleShape) else Modifier),
-                contentAlignment = Alignment.Center
-            ) {
-                ProfileAvatarImage(
-                    profile.avatar, profile.name,
-                    if (isCurrent) 100.dp else 104.dp,
-                    modifier = Modifier.scale(if (hovered) 1.05f else 1f)
-                )
-            }
+            ProfileAvatar(
+                profile.avatarPresetId, 100.dp,
+                selected = isCurrent,
+                contentDescription = profile.name,
+                modifier = Modifier.scale(if (hovered) 1.05f else 1f)
+            )
             if (hovered) {
                 Box(
                     modifier = Modifier

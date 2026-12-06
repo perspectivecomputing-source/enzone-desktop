@@ -1,6 +1,5 @@
 package com.lagradost.cloudstream3.desktop.ui.profile
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -16,29 +15,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.loadImageBitmap
-import androidx.compose.ui.res.useResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.AuthResult
 import com.lagradost.cloudstream3.desktop.profile.PinHasher
-import com.lagradost.cloudstream3.desktop.profile.ProfileAvatar
 import com.lagradost.cloudstream3.desktop.profile.KidsRatingGate
 import com.lagradost.cloudstream3.desktop.profile.Profiles
-import com.lagradost.cloudstream3.desktop.profile.TouchIdGate
-import com.lagradost.cloudstream3.desktop.profile.TouchIdUnlock
 import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.ui.components.PillTab
@@ -46,7 +37,6 @@ import com.lagradost.cloudstream3.desktop.ui.enzoneTextFieldColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.BasicTextField
@@ -55,48 +45,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-
-const val AVATAR_PRESET_COUNT = 7
-
-private val avatarCache = mutableMapOf<String, ImageBitmap?>()
-
-private fun loadAvatar(avatar: ProfileAvatar): ImageBitmap? {
-    val key = avatar.customImagePath ?: "preset:${avatar.presetIndex}"
-    return synchronized(avatarCache) {
-        avatarCache.getOrPut(key) {
-            avatar.customImagePath?.let { path ->
-                runCatching { File(path).inputStream().use { loadImageBitmap(it) } }.getOrNull()
-            } ?: runCatching {
-                val index = avatar.presetIndex.mod(AVATAR_PRESET_COUNT)
-                useResource("avatars/avatar_$index.jpg") { loadImageBitmap(it) }
-            }.getOrNull()
-        }
-    }
-}
-
-@Composable
-fun ProfileAvatarImage(
-    avatar: ProfileAvatar,
-    name: String,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-) {
-    val bitmap = remember(avatar) { loadAvatar(avatar) }
-    val shape = CircleShape
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(DesktopUi.SurfaceElevated)
-            .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            Image(bitmap, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-    }
-}
 
 fun authMessage(result: AuthResult): String = when (result) {
     AuthResult.Success -> ""
@@ -140,7 +88,6 @@ fun PinEntryDialog(
     verify: (String) -> AuthResult,
     onSuccess: (String) -> Unit,
     onDismiss: () -> Unit,
-    secondaryAction: Pair<String, () -> Unit>? = null,
 ) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -213,9 +160,6 @@ fun PinEntryDialog(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    secondaryAction?.let { (label, action) ->
-                        TextButton(onClick = action) { Text(label, color = Color.White) }
-                    }
                     TextButton(onClick = onDismiss) { Text("Cancel", color = Color(0xFFFF6B6B)) }
                 }
             }
@@ -275,76 +219,6 @@ private fun PinCells(
                 }
             }
         }
-    }
-}
-
-/**
- * Profile unlock. When this Mac has Touch ID set up, the system Touch ID sheet opens straight away
- * and the app shows nothing of its own. The PIN dialog appears only when Touch ID is unavailable,
- * fails, or the user picks "Use PIN" on the system sheet. Parent-PIN prompts do not come through here.
- */
-@Composable
-fun ProfileUnlockDialog(
-    profileName: String,
-    touchId: TouchIdGate,
-    signInWithTouchId: () -> TouchIdUnlock,
-    verifyPin: (String) -> AuthResult,
-    onSuccess: () -> Unit,
-    onDismiss: () -> Unit,
-    onNotice: (String) -> Unit = {},
-) {
-    var showPin by remember { mutableStateOf(false) }
-    var pinMessage by remember { mutableStateOf<String?>(null) }
-    var touchAvailable by remember { mutableStateOf(false) }
-    var request by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-
-    fun beginTouchId() {
-        val id = ++request
-        scope.launch {
-            val outcome = withContext(Dispatchers.IO) { signInWithTouchId() }
-            if (outcome is TouchIdUnlock.SignedIn) {
-                onSuccess()
-                return@launch
-            }
-            if (id != request) return@launch
-            when (outcome) {
-                is TouchIdUnlock.SignedIn -> Unit
-                TouchIdUnlock.ChoosePin, TouchIdUnlock.Unavailable -> showPin = true
-                TouchIdUnlock.Cancelled -> onDismiss()
-                is TouchIdUnlock.Failed -> {
-                    pinMessage = outcome.message
-                    showPin = true
-                }
-                is TouchIdUnlock.Blocked -> {
-                    onNotice(outcome.message)
-                    onDismiss()
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        touchAvailable = withContext(Dispatchers.IO) { touchId.available() }
-        if (touchAvailable) beginTouchId() else showPin = true
-    }
-    DisposableEffect(Unit) {
-        onDispose { touchId.cancel() }
-    }
-
-    if (showPin) {
-        PinEntryDialog(
-            title = profileName,
-            message = pinMessage,
-            verify = verifyPin,
-            onSuccess = { onSuccess() },
-            onDismiss = onDismiss,
-            secondaryAction = if (touchAvailable) "Use Touch ID" to {
-                showPin = false
-                pinMessage = null
-                beginTouchId()
-            } else null,
-        )
     }
 }
 

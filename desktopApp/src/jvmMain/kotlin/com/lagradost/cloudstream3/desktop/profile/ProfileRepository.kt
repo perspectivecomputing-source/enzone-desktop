@@ -7,10 +7,15 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 data class ProfilesDocument(
-    val version: Int = 1,
+    val version: Int = CURRENT_VERSION,
     val profiles: List<UserProfile> = emptyList(),
     val lastActiveId: String? = null,
-)
+) {
+    companion object {
+        /** 1: image avatars (presetIndex, customImagePath). 2: avatarPresetId only. */
+        const val CURRENT_VERSION = 2
+    }
+}
 
 /** Persists profile metadata to `profiles.json`. Contains no PIN material. */
 class ProfileRepository(private val file: File) {

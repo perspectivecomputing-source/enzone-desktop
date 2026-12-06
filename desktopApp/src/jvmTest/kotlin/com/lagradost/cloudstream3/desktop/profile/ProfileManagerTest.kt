@@ -46,6 +46,38 @@ class ProfileManagerTest {
     }
 
     @Test
+    fun oldImageAvatarProfilesMigrateToTheDefaultPreset() {
+        File(root, "profiles.json").writeText(
+            """
+            {"version":1,"lastActiveId":"a","profiles":[
+              {"id":"a","name":"Main","avatar":{"presetIndex":4,"customImagePath":"/tmp/gone.png"},"type":"ADULT","hasPin":false,"createdAt":1},
+              {"id":"b","name":"Other","avatar":{"presetIndex":2},"type":"ADULT","hasPin":false,"createdAt":2}
+            ]}
+            """.trimIndent()
+        )
+        val manager = newManager().apply { initialize() }
+
+        assertEquals(listOf("Main", "Other"), manager.profiles.value.map { it.name }, "profiles survive migration")
+        assertTrue(manager.profiles.value.all { it.avatarPresetId == DEFAULT_AVATAR_PRESET_ID })
+
+        val rewritten = File(root, "profiles.json").readText()
+        assertTrue("\"avatarPresetId\":\"$DEFAULT_AVATAR_PRESET_ID\"" in rewritten.replace(" ", ""))
+        assertFalse("presetIndex" in rewritten, "old fields are dropped from disk")
+        assertFalse("customImagePath" in rewritten)
+        assertTrue("\"version\":${ProfilesDocument.CURRENT_VERSION}" in rewritten.replace(" ", ""))
+    }
+
+    @Test
+    fun chosenAvatarPresetIsStoredAndSurvivesRestart() {
+        val created = newManager().apply { initialize() }.let {
+            (it.createProfile(ProfileDraft("Zed", avatarPresetId = "lagoon"), null, null) as ProfileOpResult.Done).profile!!
+        }
+        assertEquals("lagoon", created.avatarPresetId)
+        val restarted = newManager().apply { initialize() }
+        assertEquals("lagoon", restarted.profiles.value.first { it.name == "Zed" }.avatarPresetId)
+    }
+
+    @Test
     fun multipleProfilesShowSelectorAfterRestart() {
         newManager().apply { initialize(); create("Second") }
         store = null
@@ -176,47 +208,6 @@ class ProfileManagerTest {
         }
         assertFalse("pbkdf2" in written, "password hash leaked into app files")
         assertNotNull(secrets.get("parent"))
-    }
-
-    @Test
-    fun touchIdSignsInWithoutCheckingThePin() {
-        val manager = newManager().apply { initialize() }
-        val private = manager.create("Private", pin = "4321")
-        val gate = FakeTouchId(TouchIdOutcome.Success)
-
-        val unlocked = manager.signInWithTouchId(private.id, gate)
-        assertIs<TouchIdUnlock.SignedIn>(unlocked)
-        assertEquals(private.id, manager.active.value?.id)
-        assertEquals(1, gate.calls)
-    }
-
-    @Test
-    fun declinedTouchIdDoesNotSignInOrBurnPinAttempts() {
-        val manager = newManager().apply { initialize() }
-        val private = manager.create("Private", pin = "4321")
-
-        assertIs<TouchIdUnlock.ChoosePin>(manager.signInWithTouchId(private.id, FakeTouchId(TouchIdOutcome.UsePin)))
-        repeat(6) {
-            assertIs<TouchIdUnlock.Failed>(
-                manager.signInWithTouchId(private.id, FakeTouchId(TouchIdOutcome.Failed("no match")))
-            )
-        }
-        assertEquals("Main", manager.active.value?.name)
-        assertIs<ProfileOpResult.Done>(manager.signIn(private.id, "4321"))
-    }
-
-    @Test
-    fun touchIdCannotLeaveAKidsProfile() {
-        val manager = newManager().apply { initialize() }
-        manager.setParentPin("9999", null)
-        val kid = manager.create("Kid", ProfileType.KIDS, parent = "9999")
-        val main = manager.active.value!!
-        manager.signIn(kid.id, null)
-        val gate = FakeTouchId(TouchIdOutcome.Success)
-
-        assertIs<TouchIdUnlock.Blocked>(manager.signInWithTouchId(main.id, gate))
-        assertEquals(0, gate.calls, "Touch ID is not a parent PIN")
-        assertEquals(kid.id, manager.active.value?.id)
     }
 
     @Test

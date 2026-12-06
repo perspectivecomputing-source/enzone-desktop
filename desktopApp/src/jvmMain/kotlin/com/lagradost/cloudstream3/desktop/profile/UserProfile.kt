@@ -12,11 +12,11 @@ enum class RatingCeiling(val label: String, val description: String) {
     TEENS_13("13+", "Adds PG-13, TV-14, 12A");
 }
 
-data class ProfileAvatar(
-    /** Index into the bundled avatar images; ignored when [customImagePath] is set. */
-    val presetIndex: Int = 0,
-    val customImagePath: String? = null,
-)
+/**
+ * Id of the avatar preset new profiles start with, and the one older profiles migrate to.
+ * The presets themselves are defined in the UI layer; a profile stores only the id.
+ */
+const val DEFAULT_AVATAR_PRESET_ID = "sunset"
 
 data class ContentRestrictions(
     val ratingCeiling: RatingCeiling = RatingCeiling.KIDS_7,
@@ -41,7 +41,7 @@ data class ContentRestrictions(
 data class UserProfile(
     val id: String,
     val name: String,
-    val avatar: ProfileAvatar = ProfileAvatar(),
+    val avatarPresetId: String = DEFAULT_AVATAR_PRESET_ID,
     val type: ProfileType = ProfileType.ADULT,
     val hasPin: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
