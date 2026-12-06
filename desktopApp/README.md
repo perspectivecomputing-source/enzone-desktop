@@ -14,6 +14,7 @@ Compose Multiplatform module that produces the macOS **Enzone** app.
 
 - JDK 21+ (recommended for packaging)
 - macOS
+- VLC 3.0.x installed at `/Applications/VLC.app` (or via Homebrew). Provides the LibVLC engine for in-app playback. The packaged app does not bundle it.
 
 ## Run
 

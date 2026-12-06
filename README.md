@@ -81,6 +81,8 @@ xattr -dr com.apple.quarantine /Applications/Enzone.app
 
 Older versions are listed under [Releases](https://github.com/perspectivecomputing-source/enzone-desktop/releases).
 
+**Requirement: VLC.** In-app playback uses the LibVLC engine from the VLC app, which the Enzone download doesn't include. Install VLC 3.0.x from [videolan.org](https://www.videolan.org/vlc/) before playing video. Without it, playback shows "LibVLC not found."
+
 ## Permissions
 
 Enzone asks macOS for no privacy permissions. It does not read Desktop, Documents, Downloads, Pictures (Photos), or any other personal folder.
