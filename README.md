@@ -67,11 +67,36 @@ Internal packages remain `com.lagradost.cloudstream3` so existing CloudStream-fo
 
 ---
 
-## Download and install
+## Installation
+
+Enzone needs two things besides the app itself: **Homebrew** (a package manager for macOS) and **VLC** (provides the video engine for in-app playback). Follow the steps in order.
+
+### Step 1: Install Homebrew
+
+Paste these two lines into Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o install.sh
+/bin/bash install.sh
+```
+
+Enter your Mac password when asked. If Terminal offers to install Apple's Command Line Tools, accept. This can take several minutes.
+
+### Step 2: Install VLC
+
+Paste this line into Terminal:
+
+```bash
+eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)" && brew install --cask vlc
+```
+
+This installs VLC 3.0.x into `/Applications/VLC.app`. Enzone does not include the video engine, so without VLC playback shows "LibVLC not found."
+
+### Step 3: Download and install Enzone
 
 1. **[Download Enzone-macOS.dmg](https://github.com/perspectivecomputing-source/enzone-desktop/releases/latest/download/Enzone-macOS.dmg)** (about 360 MB).
 2. Open the DMG and drag **Enzone** into **Applications**.
-3. Launch Enzone from Applications.
+3. Open Enzone from Applications.
 
 **First launch:** this build is not notarized by Apple, so macOS may say it cannot verify the app. Either right-click **Enzone** and choose **Open**, or run:
 
@@ -80,8 +105,6 @@ xattr -dr com.apple.quarantine /Applications/Enzone.app
 ```
 
 Older versions are listed under [Releases](https://github.com/perspectivecomputing-source/enzone-desktop/releases).
-
-**Requirement: VLC.** In-app playback uses the LibVLC engine from the VLC app, which the Enzone download doesn't include. Install VLC 3.0.x from [videolan.org](https://www.videolan.org/vlc/) before playing video. Without it, playback shows "LibVLC not found."
 
 ## Permissions
 
