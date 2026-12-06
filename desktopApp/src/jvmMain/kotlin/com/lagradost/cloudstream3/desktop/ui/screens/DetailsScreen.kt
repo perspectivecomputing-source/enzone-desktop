@@ -107,7 +107,7 @@ fun ComposeDetailsScreen(navController: NavController, provider: MainAPI, url: S
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color.White)
             }
-        } else if (response != null && !(ContentPolicy.allowsProvider(provider.name) && ContentPolicy.allowsRating(response!!.contentRating) && ContentPolicy.allowsType(response!!.type))) {
+        } else if (response != null && !(ContentPolicy.allowsRating(response!!.contentRating) && ContentPolicy.allowsType(response!!.type))) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -117,7 +117,7 @@ fun ComposeDetailsScreen(navController: NavController, provider: MainAPI, url: S
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = { navController.goBack() }) {
-                        Text("Go Back", color = Color.White)
+                        Text("Go Back", color = Color.Black)
                     }
                 }
             }
@@ -134,7 +134,7 @@ fun ComposeDetailsScreen(navController: NavController, provider: MainAPI, url: S
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = { navController.goBack() }) {
-                        Text("Go Back", color = Color.White)
+                        Text("Go Back", color = Color.Black)
                     }
                 }
             }

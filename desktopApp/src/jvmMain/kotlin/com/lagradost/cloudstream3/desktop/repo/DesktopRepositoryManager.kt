@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.kotlinModule
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
+import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,6 @@ object DesktopRepositoryManager {
     private val mapper = ObjectMapper().registerModule(kotlinModule())
         .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
-    private val reposFile by lazy { File(getExtensionsDir(), "repos.json") }
     private val repoCache = mutableMapOf<String, Repository>()
     private val pluginsCache = mutableMapOf<String, List<SitePlugin>>()
 
@@ -66,31 +66,22 @@ object DesktopRepositoryManager {
         _savedRepositories.value = readRepositoriesFromDisk()
     }
 
-    private fun readRepositoriesFromDisk(): List<RepositoryData> {
-        if (!reposFile.exists()) return emptyList()
-        return try {
-            val root = mapper.readTree(reposFile.readText())
-            if (!root.isArray) return emptyList()
-            if (root.size() > 0 && root[0].isTextual) {
-                val urls = mapper.readValue(root.toString(), object : TypeReference<List<String>>() {})
-                val migrated = urls.map { url ->
-                    RepositoryData(name = url, url = url)
-                }
-                writeRepositoriesToDisk(migrated)
-                migrated
-            } else {
-                mapper.readValue(root.toString(), object : TypeReference<List<RepositoryData>>() {})
-                    .map { normalizeRepositoryData(it) }
-            }
+    /** Re-reads the repo list for whichever profile is now active. Called on every profile switch. */
+    fun reloadForActiveProfile() = refreshSavedRepositoriesFromDisk()
+
+    /** The active profile's repo list. Stored in that profile's datastore, not in a shared file. */
+    private fun readRepositoriesFromDisk(): List<RepositoryData> =
+        try {
+            DesktopDataStore.getKey<List<RepositoryData>>(ProfileExtensions.REPOS_KEY)
+                ?.map { normalizeRepositoryData(it) }
+                ?: emptyList()
         } catch (e: Exception) {
-            println("Failed to read repos.json: ${e.message}")
+            println("Failed to read saved repositories: ${e.message}")
             emptyList()
         }
-    }
 
     private fun writeRepositoriesToDisk(repos: List<RepositoryData>) {
-        reposFile.parentFile?.mkdirs()
-        mapper.writeValue(reposFile, repos)
+        DesktopDataStore.setKey(ProfileExtensions.REPOS_KEY, repos)
         _savedRepositories.value = repos
     }
 
@@ -267,7 +258,7 @@ object DesktopRepositoryManager {
     }
 
     suspend fun downloadPlugin(repoName: String, plugin: SitePlugin): File? = withContext(Dispatchers.IO) {
-        val repoDir = File(getExtensionsDir(), repoName.replace(Regex("[^a-zA-Z0-9.-]"), "_"))
+        val repoDir = File(getExtensionsDir(), ProfileExtensions.repoDirName(repoName))
         if (!repoDir.exists()) repoDir.mkdirs()
 
         val destFile = File(repoDir, "${plugin.internalName}.jar")
@@ -386,7 +377,9 @@ object DesktopRepositoryManager {
 
     suspend fun autoUpdatePlugins(): Int = withContext(Dispatchers.IO) {
         var updated = 0
-        val savedRepos = getSavedRepositories()
+        // Jars are shared across profiles, so keep every profile's repos up to date.
+        // Loading is decided later by PluginActivation, not here.
+        val savedRepos = ProfileExtensions.repositoriesAcrossProfiles()
         val extensionsDir = getExtensionsDir()
 
         savedRepos.forEach { saved ->
@@ -420,17 +413,7 @@ object DesktopRepositoryManager {
                             localJar.delete()
                             File(repoDir, "${remotePlugin.internalName}-jvm.jar").delete()
 
-                            val newJar = downloadPlugin(repo.name, remotePlugin)
-
-                            if (newJar != null && newJar.exists()) {
-                                try {
-                                    com.lagradost.cloudstream3.desktop.loader.ExtensionLoader.loadAndInit(newJar)
-                                    println("Auto-Updater: Successfully hot-reloaded ${remotePlugin.name}")
-                                } catch (e: Exception) {
-                                    println("Auto-Updater: Failed to hot-reload ${remotePlugin.name}")
-                                    e.printStackTrace()
-                                }
-                            }
+                            downloadPlugin(repo.name, remotePlugin)
                         }
                     }
                 }
@@ -460,7 +443,7 @@ object DesktopRepositoryManager {
         val reposRefreshed = refreshAllRepositoryMetadata()
         val catalogPlugins = rebuildRemotePluginCatalog()
         val pluginsUpdated = autoUpdatePlugins()
-        val newPluginsLoaded = com.lagradost.cloudstream3.desktop.loader.ExtensionLoader.rescanAndLoadNewPlugins()
+        val newPluginsLoaded = com.lagradost.cloudstream3.desktop.loader.PluginActivation.apply()
         val iconsCached = remotePluginIcons.value.size
 
         syncGeneration.value = syncGeneration.value + 1

@@ -25,6 +25,7 @@ import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.ui.components.HorizontalScrollRow
 import com.lagradost.cloudstream3.desktop.ui.components.PillTab
 import com.lagradost.cloudstream3.desktop.ui.components.PosterCard
+import com.lagradost.cloudstream3.desktop.ui.profile.rememberKidsVisible
 import com.lagradost.cloudstream3.desktop.ui.components.SectionHeader
 import com.lagradost.cloudstream3.desktop.ui.enzoneTextFieldColors
 import kotlinx.coroutines.Dispatchers
@@ -136,13 +137,16 @@ fun ComposeSearchScreen(navController: NavController) {
                         contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         items(results.size) { index ->
-                            val (provider, items) = results[index]
-                            SectionHeader(title = provider.name)
-                            HorizontalScrollRow(itemCount = items.size) {
-                                items(items.size) { i ->
-                                    val item = items[i]
-                                    PosterCard(item, provider) {
-                                        navController.navigate(Screen.Details(provider, item.url))
+                            val (provider, rawItems) = results[index]
+                            val items = rememberKidsVisible(provider, rawItems)
+                            if (items.isNotEmpty()) {
+                                SectionHeader(title = provider.name)
+                                HorizontalScrollRow(itemCount = items.size) {
+                                    items(items.size) { i ->
+                                        val item = items[i]
+                                        PosterCard(item, provider) {
+                                            navController.navigate(Screen.Details(provider, item.url))
+                                        }
                                     }
                                 }
                             }

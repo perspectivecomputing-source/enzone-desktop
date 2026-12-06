@@ -38,8 +38,6 @@ object RatingScale {
     }
 }
 
-fun ContentRestrictions.allowsProvider(name: String): Boolean = name in allowedProviders
-
 /** Unknown types pass here; the details page re-checks once the full item is loaded. */
 fun ContentRestrictions.allowsType(type: TvType?): Boolean {
     if (type == null) return true
@@ -59,7 +57,6 @@ object ContentPolicy {
 
     fun isKidsActive(): Boolean = restrictions != null
 
-    fun allowsProvider(name: String): Boolean = restrictions?.allowsProvider(name) ?: true
     fun allowsType(type: TvType?): Boolean = restrictions?.allowsType(type) ?: true
     fun allowsRating(rating: String?): Boolean = restrictions?.allowsRating(rating) ?: true
 }

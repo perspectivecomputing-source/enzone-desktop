@@ -25,6 +25,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.lagradost.cloudstream3.desktop.loader.ExtensionLoader
+import com.lagradost.cloudstream3.desktop.loader.PluginActivation
+import com.lagradost.cloudstream3.desktop.repo.ProfileExtensions
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
 import com.lagradost.cloudstream3.desktop.repo.RepositoryShortcode
 import com.lagradost.cloudstream3.desktop.repo.SitePlugin
@@ -317,14 +319,12 @@ fun PluginsTab(
     val coroutineScope = rememberCoroutineScope()
     val favouriteKeys by DesktopPluginFavourites.keys.collectAsState()
 
-    fun pluginJar(repoName: String, plugin: SitePlugin): File {
-        val ext = DesktopRepositoryManager.getExtensionsDir()
-        val subDir = File(ext, repoName.replace(Regex("[^a-zA-Z0-9.-]"), "_"))
-        return File(subDir, "${plugin.internalName}.jar")
-    }
+    // "Installed" means enabled for the active profile. The file itself may be shared with other profiles.
+    fun pluginJar(repoName: String, plugin: SitePlugin): File =
+        ProfileExtensions.jarFor(ProfileExtensions.relativePath(repoName, plugin.internalName))
 
     fun isInstalled(repoName: String, plugin: SitePlugin): Boolean =
-        pluginJar(repoName, plugin).exists()
+        ProfileExtensions.isEnabled(ProfileExtensions.relativePath(repoName, plugin.internalName))
 
     fun resolveRepoUrl(repoName: String): String? = repositoryUrlForName(repoName)
 
@@ -550,10 +550,9 @@ fun PluginsTab(
                                 onClick = {
                                     coroutineScope.launch(Dispatchers.IO) {
                                         try {
-                                            val jarFile = pluginJar(repoName, plugin)
-                                            ExtensionLoader.unloadPlugin(jarFile.absolutePath)
-                                            jarFile.delete()
-                                            File(jarFile.parentFile, "${plugin.internalName}-jvm.jar").delete()
+                                            ProfileExtensions.uninstall(
+                                                listOf(ProfileExtensions.relativeOf(pluginJar(repoName, plugin)))
+                                            )
                                         } catch (e: Throwable) {
                                             e.printStackTrace()
                                         }
@@ -581,8 +580,10 @@ fun PluginsTab(
                                                 DesktopRepositoryManager.downloadPlugin(repoName, plugin)
                                             }
                                             if (jarFile != null) {
-                                                ExtensionLoader.unloadPlugin(jarFile.absolutePath)
-                                                ExtensionLoader.loadAndInit(jarFile)
+                                                withContext(Dispatchers.IO) {
+                                                    ProfileExtensions.install(ProfileExtensions.relativeOf(jarFile))
+                                                    PluginActivation.apply()
+                                                }
                                                 installStatus = "Installed"
                                                 refreshKey++
                                             } else {
@@ -643,16 +644,14 @@ fun PluginsTab(
                                         DesktopRepositoryManager.downloadPlugin(repo, plugin)
                                     }
                                     if (jarFile != null) {
-                                        withContext(Dispatchers.IO) {
-                                            ExtensionLoader.unloadPlugin(jarFile.absolutePath)
-                                            ExtensionLoader.loadAndInit(jarFile)
-                                        }
+                                        ProfileExtensions.install(ProfileExtensions.relativeOf(jarFile))
                                         ok++
                                     }
                                 } catch (e: Throwable) {
                                     e.printStackTrace()
                                 }
                             }
+                            withContext(Dispatchers.IO) { PluginActivation.apply() }
                             bulkStatus = if (pending.isEmpty()) {
                                 "Nothing to download."
                             } else {
@@ -700,16 +699,13 @@ fun PluginsTab(
                             val installed = plugins.filter { (repo, plugin) -> isInstalled(repo, plugin) }
                             var removed = 0
                             withContext(Dispatchers.IO) {
-                                installed.forEach { (repo, plugin) ->
-                                    try {
-                                        val jarFile = pluginJar(repo, plugin)
-                                        ExtensionLoader.unloadPlugin(jarFile.absolutePath)
-                                        jarFile.delete()
-                                        File(jarFile.parentFile, "${plugin.internalName}-jvm.jar").delete()
-                                        removed++
-                                    } catch (e: Throwable) {
-                                        e.printStackTrace()
-                                    }
+                                try {
+                                    ProfileExtensions.uninstall(
+                                        installed.map { (repo, plugin) -> ProfileExtensions.relativePath(repo, plugin.internalName) }
+                                    )
+                                    removed = installed.size
+                                } catch (e: Throwable) {
+                                    e.printStackTrace()
                                 }
                             }
                             bulkStatus = "Removed $removed plugin${if (removed == 1) "" else "s"}."
@@ -743,20 +739,18 @@ fun InstalledTab(syncGeneration: Int) {
 
     fun refreshInstalled() {
         val list = mutableListOf<LocalPlugin>()
-        val extensionsDir = DesktopRepositoryManager.getExtensionsDir()
-        if (extensionsDir.exists()) {
-            extensionsDir.walkTopDown()
-                .filter { it.isFile && (it.extension == "jar" || it.extension == "cs3") }
-                .filter { !it.name.endsWith("-jvm.jar") }
-                .forEach { jar ->
+        // Only this profile's enabled jars, not everything on disk.
+        ProfileExtensions.enabled().sorted()
+            .map { ProfileExtensions.jarFor(it) }
+            .filter { it.isFile }
+            .forEach { jar ->
                     val manifest = DesktopRepositoryManager.readPluginManifest(jar)
                     val name = manifest?.get("name") as? String ?: jar.nameWithoutExtension
                     val internalName = manifest?.get("internalName") as? String ?: name
                     val version = manifest?.get("version")?.toString()?.toIntOrNull() ?: 0
                     val iconUrl = manifest?.get("iconUrl") as? String
                     list.add(LocalPlugin(jar, name, internalName, version, iconUrl))
-                }
-        }
+            }
         installedPlugins = list
         selectedPlugins = emptySet()
     }
@@ -781,14 +775,10 @@ fun InstalledTab(syncGeneration: Int) {
                     val toDelete = selectedPlugins.toList()
                     if (toDelete.isNotEmpty()) {
                         coroutineScope.launch(Dispatchers.IO) {
-                            for (plugin in toDelete) {
-                                try {
-                                    ExtensionLoader.unloadPlugin(plugin.file.absolutePath)
-                                    plugin.file.delete()
-                                    File(plugin.file.parentFile, plugin.file.nameWithoutExtension + "-jvm.jar").delete()
-                                } catch (e: Throwable) {
-                                    e.printStackTrace()
-                                }
+                            try {
+                                ProfileExtensions.uninstall(toDelete.map { ProfileExtensions.relativeOf(it.file) })
+                            } catch (e: Throwable) {
+                                e.printStackTrace()
                             }
                             refreshInstalled()
                         }
@@ -886,12 +876,7 @@ fun InstalledTab(syncGeneration: Int) {
                             onClick = {
                                 coroutineScope.launch(Dispatchers.IO) {
                                     try {
-                                        ExtensionLoader.unloadPlugin(plugin.file.absolutePath)
-                                        plugin.file.delete()
-                                        File(
-                                            plugin.file.parentFile,
-                                            plugin.file.nameWithoutExtension + "-jvm.jar"
-                                        ).delete()
+                                        ProfileExtensions.uninstall(listOf(ProfileExtensions.relativeOf(plugin.file)))
                                     } catch (e: Throwable) {
                                         e.printStackTrace()
                                     }
@@ -1110,6 +1095,15 @@ fun RepositoriesTab(
                         }
                         TextButton(onClick = {
                             DesktopRepositoryManager.removeRepository(repo.url)
+                            // Disable this repo's jars for the active profile too, so nothing stays loaded from an unlisted repo.
+                            val prefix = ProfileExtensions.repoDirName(repo.name) + "/"
+                            coroutineScope.launch(Dispatchers.IO) {
+                                try {
+                                    ProfileExtensions.uninstall(ProfileExtensions.enabled().filter { it.startsWith(prefix) })
+                                } catch (e: Throwable) {
+                                    e.printStackTrace()
+                                }
+                            }
                         }) {
                             Text("Remove", color = Color(0xFFF87171))
                         }

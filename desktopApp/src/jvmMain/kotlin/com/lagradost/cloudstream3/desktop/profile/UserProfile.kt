@@ -21,8 +21,6 @@ data class ProfileAvatar(
 data class ContentRestrictions(
     val ratingCeiling: RatingCeiling = RatingCeiling.KIDS_7,
     val allowedTypes: Set<String> = DEFAULT_KIDS_TYPES,
-    /** Provider names a parent approved; empty means nothing is approved yet. */
-    val allowedProviders: Set<String> = emptySet(),
     val allowUnrated: Boolean = false,
 ) {
     companion object {

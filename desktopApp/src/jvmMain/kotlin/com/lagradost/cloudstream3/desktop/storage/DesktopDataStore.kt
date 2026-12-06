@@ -35,7 +35,7 @@ object DesktopDataStore {
     @PublishedApi internal val mapper: ObjectMapper = JsonKeyStore.mapper
 
     /** Keys shared by every profile; everything else belongs to the signed-in profile. */
-    val GLOBAL_KEYS = setOf("auto_update_plugins")
+    val GLOBAL_KEYS = setOf("auto_update_plugins", "extensions_scoped_v1")
 
     private val globalStore = JsonKeyStore(File(PlatformPaths.dataDir, "datastore.json"))
 

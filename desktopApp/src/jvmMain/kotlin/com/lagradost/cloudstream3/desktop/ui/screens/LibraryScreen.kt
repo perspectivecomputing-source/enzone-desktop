@@ -128,7 +128,7 @@ fun ComposeLibraryScreen(navController: NavController) {
             title = { Text("Provider Missing", color = Color.White) },
             text = { Text(showError!!, color = Color.White) },
             confirmButton = {
-                Button(onClick = { showError = null }) { Text("OK", color = Color.White) }
+                Button(onClick = { showError = null }) { Text("OK", color = Color.Black) }
             }
         )
     }

@@ -29,11 +29,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lagradost.cloudstream3.MainAPI
+import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.AuthResult
 import com.lagradost.cloudstream3.desktop.profile.PinHasher
 import com.lagradost.cloudstream3.desktop.profile.ProfileAvatar
+import com.lagradost.cloudstream3.desktop.profile.KidsRatingGate
 import com.lagradost.cloudstream3.desktop.profile.Profiles
+import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.ui.components.PillTab
 import com.lagradost.cloudstream3.desktop.ui.enzoneTextFieldColors
@@ -283,5 +287,42 @@ fun ParentalGate(featureName: String, content: @Composable () -> Unit) {
             onSuccess = { asking = false },
             onDismiss = { asking = false },
         )
+    }
+}
+
+/**
+ * Titles a kids profile may see from [items]. Adult profiles get [items] back unchanged.
+ * Starts rating loads for anything unknown; the list refreshes as each rating lands.
+ */
+@Composable
+fun rememberKidsVisible(provider: MainAPI, items: List<SearchResponse>): List<SearchResponse> {
+    val active by Profiles.manager.active.collectAsState()
+    if (active?.isKids != true) return items
+    val version by KidsRatingGate.version.collectAsState()
+    LaunchedEffect(provider.name, items) {
+        KidsRatingGate.prefetch(provider, items.map { it.url })
+    }
+    return remember(items, version, active?.id) {
+        items.filter { KidsRatingGate.isVisible(provider, it.url, it.type) }
+    }
+}
+
+/** Continue Watching for kids: entries whose provider is enabled for this profile and whose show passes the rating rules. */
+@Composable
+fun rememberKidsHistory(entries: List<WatchHistory>, providers: List<MainAPI>): List<WatchHistory> {
+    val active by Profiles.manager.active.collectAsState()
+    if (active?.isKids != true) return entries
+    val version by KidsRatingGate.version.collectAsState()
+    val byName = providers.associateBy { it.name }
+    LaunchedEffect(entries, providers) {
+        entries.groupBy { it.apiName }.forEach { (name, group) ->
+            byName[name]?.let { provider -> KidsRatingGate.prefetch(provider, group.map { it.showUrl }) }
+        }
+    }
+    return remember(entries, version, active?.id, providers) {
+        entries.filter { entry ->
+            val provider = byName[entry.apiName] ?: return@filter false
+            KidsRatingGate.isVisible(provider, entry.showUrl, null)
+        }
     }
 }

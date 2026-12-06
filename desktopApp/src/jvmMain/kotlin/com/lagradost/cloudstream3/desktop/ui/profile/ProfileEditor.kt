@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.desktop.repo.ProfileExtensions
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.ContentRestrictions
 import com.lagradost.cloudstream3.desktop.profile.ProfileAvatar
@@ -30,7 +31,6 @@ import com.lagradost.cloudstream3.desktop.profile.RatingCeiling
 import com.lagradost.cloudstream3.desktop.profile.UserProfile
 import com.lagradost.cloudstream3.desktop.profile.PinHasher
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
-import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.isRealProvider
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.ui.components.PillTab
 import com.lagradost.cloudstream3.desktop.ui.enzoneTextFieldColors
@@ -76,13 +76,6 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
     var pinDialog by remember { mutableStateOf<PinDialogKind?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    val providerNames = remember {
-        APIHolder.allProviders
-            .filter { api -> api.isRealProvider() && !(api.supportedTypes.isNotEmpty() && api.supportedTypes.all { it == TvType.NSFW }) }
-            .map { it.name }
-            .distinct()
-            .sorted()
-    }
     val typeOptions = remember { DesktopSettings.mediaTypeOptions.filter { it != TvType.NSFW }.map { it.name } }
 
     fun run(op: () -> ProfileOpResult, onDone: () -> Unit) {
@@ -192,7 +185,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
             }
             Text(
                 if (type == ProfileType.KIDS)
-                    "Only parent-approved providers, categories and ratings. Settings, extensions and switching profiles need the parent PIN."
+                    "Only the extensions you enable here, plus the categories and ratings below. Settings, extensions and switching profiles need the parent PIN."
                 else "Full access to every installed provider.",
                 color = DesktopUi.TextMuted,
                 style = MaterialTheme.typography.bodySmall
@@ -249,21 +242,6 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
                     }
                 }
 
-                Text("Approved providers", color = DesktopUi.TextMuted, style = MaterialTheme.typography.labelMedium)
-                if (providerNames.isEmpty()) {
-                    Text("No providers installed yet. Install extensions from an adult profile first.", color = DesktopUi.TextMuted, style = MaterialTheme.typography.bodySmall)
-                } else {
-                    if (restrictions.allowedProviders.isEmpty()) {
-                        Text("Nothing is approved yet, so Home and Search will be empty.", color = Color(0xFFFFB86B), style = MaterialTheme.typography.bodySmall)
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        providerNames.forEach { provider ->
-                            PillTab(provider, selected = provider in restrictions.allowedProviders, onClick = {
-                                restrictions = restrictions.copy(allowedProviders = restrictions.allowedProviders.toggle(provider))
-                            })
-                        }
-                    }
-                }
             }
         }
 
@@ -317,7 +295,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    run({ manager.deleteProfile(existing.id, credential) }, onClose)
+                    run({ manager.deleteProfile(existing.id, credential).also { ProfileExtensions.collectOrphans() } }, onClose)
                 }) { Text("Delete", color = Color(0xFFFF6B6B)) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel", color = DesktopUi.TextMuted) } }

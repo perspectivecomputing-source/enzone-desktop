@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
 import com.lagradost.cloudstream3.desktop.ui.components.HorizontalScrollRow
 import com.lagradost.cloudstream3.desktop.ui.components.PosterCard
+import com.lagradost.cloudstream3.desktop.ui.profile.rememberKidsHistory
+import com.lagradost.cloudstream3.desktop.ui.profile.rememberKidsVisible
 import com.lagradost.cloudstream3.desktop.ui.components.SectionHeader
 import com.lagradost.cloudstream3.desktop.ui.components.WatchHistoryCard
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
@@ -143,6 +145,7 @@ fun ComposeHomeScreen(
         if (selectedProvider != null && selectedProvider!!.hasMainPage && selectedProvider!!.mainPage.isNotEmpty()) {
             val currentProvider = selectedProvider!!
             // CloudStream / Enzone home: full-bleed hero → continue watching → horizontal rows
+            val visibleHistory = rememberKidsHistory(historyList, providers)
             androidx.compose.foundation.lazy.LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp)
@@ -155,7 +158,7 @@ fun ComposeHomeScreen(
                     )
                 }
 
-                if (historyList.isNotEmpty()) {
+                if (visibleHistory.isNotEmpty()) {
                     item {
                         androidx.compose.foundation.layout.Column(
                             modifier = Modifier
@@ -174,9 +177,9 @@ fun ComposeHomeScreen(
                                     }
                                 }
                             )
-                            HorizontalScrollRow(itemCount = historyList.size) {
-                                items(historyList.size) { index ->
-                                    val history = historyList[index]
+                            HorizontalScrollRow(itemCount = visibleHistory.size) {
+                                items(visibleHistory.size) { index ->
+                                    val history = visibleHistory[index]
                                     val provider = providers.find { it.name == history.apiName }
                                     WatchHistoryCard(
                                         history = history,
@@ -210,7 +213,7 @@ fun ComposeHomeScreen(
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    if (providers.isEmpty() && ContentPolicy.isKidsActive()) "Ask a parent to approve providers for this profile."
+                    if (providers.isEmpty() && ContentPolicy.isKidsActive()) "Ask a parent to enable extensions for this profile."
                     else if (providers.isEmpty()) "Install a plugin to get started."
                     else "Select a plugin to browse.",
                     color = Color(0xFFB3B3B3)
@@ -471,9 +474,10 @@ private fun HomeHeroBanner(
         }
     }
 
-    val heroItems = remember(homePage) {
+    val rawHeroItems = remember(homePage) {
         homePage?.items?.firstOrNull()?.list.orEmpty().filter { it.passesContentFilters() }
     }
+    val heroItems = rememberKidsVisible(provider, rawHeroItems)
 
     val outerShape = RoundedCornerShape(16.dp)
     val mediaShape = RoundedCornerShape(12.dp)
@@ -667,6 +671,8 @@ fun CategorySection(
                 .map { row -> row.copy(list = row.list.filter { it.passesContentFilters() }) }
                 .filter { it.list.isNotEmpty() }
                 .forEach { section ->
+                val visible = rememberKidsVisible(provider, section.list)
+                if (visible.isNotEmpty()) {
                 if (section.name.isNotBlank() && !section.name.equals(pageData.name, ignoreCase = true)) {
                     Text(
                         section.name,
@@ -675,15 +681,16 @@ fun CategorySection(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
-                HorizontalScrollRow(itemCount = section.list.size) {
-                    items(section.list.size) { index ->
-                        val posterItem = section.list[index]
+                HorizontalScrollRow(itemCount = visible.size) {
+                    items(visible.size) { index ->
+                        val posterItem = visible[index]
                         PosterCard(
                             item = posterItem,
                             provider = provider,
                             onClick = { navController.navigate(Screen.Details(provider, posterItem.url)) }
                         )
                     }
+                }
                 }
                 Spacer(Modifier.height(8.dp))
             }

@@ -112,7 +112,6 @@ object DesktopSettings {
 
     fun MainAPI.matchesFilters(): Boolean {
         if (!isRealProvider()) return false
-        if (!ContentPolicy.allowsProvider(name)) return false
 
         val langs = providerLanguages()
         if (langs.isNotEmpty() && lang !in langs) return false

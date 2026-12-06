@@ -46,14 +46,11 @@ class ContentPolicyTest {
     }
 
     @Test
-    fun typesAndProviders() {
-        val r = ContentRestrictions(allowedProviders = setOf("KidsFlix"))
+    fun types() {
+        val r = ContentRestrictions()
         assertTrue(r.allowsType(TvType.Cartoon))
         assertFalse(r.allowsType(TvType.NSFW))
         assertFalse(r.allowsType(TvType.Live))
         assertTrue(r.allowsType(null))
-        assertTrue(r.allowsProvider("KidsFlix"))
-        assertFalse(r.allowsProvider("Other"))
-        assertFalse(ContentRestrictions().allowsProvider("KidsFlix"), "empty allowlist approves nothing")
     }
 }

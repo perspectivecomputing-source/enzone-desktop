@@ -143,33 +143,8 @@ object ExtensionLoader {
     }
 
     fun isPluginLoaded(absolutePath: String): Boolean = plugins.containsKey(absolutePath)
+
+    fun loadedPaths(): Set<String> = synchronized(plugins) { plugins.keys.toSet() }
     
     fun getPlugin(absolutePath: String): BasePlugin? = plugins[absolutePath]
-
-    /**
-     * Loads any extension jars on disk that are not already in memory (e.g. after sync/install).
-     */
-    fun rescanAndLoadNewPlugins(): Int {
-        val extensionsDir = com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager.getExtensionsDir()
-        if (!extensionsDir.exists()) return 0
-
-        var loaded = 0
-        extensionsDir.walkTopDown()
-            .filter { it.isFile && (it.extension == "jar" || it.extension == "cs3") }
-            .filter { !it.name.endsWith("-jvm.jar") }
-            .forEach { jar ->
-                if (!isPluginLoaded(jar.absolutePath)) {
-                    try {
-                        loadAndInit(jar)
-                        loaded++
-                        println("Rescan: loaded ${jar.name}")
-                    } catch (e: Throwable) {
-                        println("Rescan: failed ${jar.name}: ${e.message}")
-                    }
-                }
-            }
-        return loaded
-    }
 }
-
-

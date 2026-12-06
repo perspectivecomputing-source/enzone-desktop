@@ -4,7 +4,6 @@ package com.lagradost.cloudstream3.desktop
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.desktop.debug.DesktopDebugLog
 import com.lagradost.cloudstream3.desktop.debug.DesktopDebugServer
-import com.lagradost.cloudstream3.desktop.loader.ExtensionLoader
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
 import com.lagradost.cloudstream3.desktop.profile.Profiles
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
@@ -106,8 +105,8 @@ fun main() {
     // ── 4. Built-in meta-providers ─────────────────────────────────────
     registerBuiltInProviders()
 
-    // ── 5. Load installed plugins (dex2jar) ────────────────────────────
-    loadInstalledPlugins()
+    // ── 5. Profiles: migrate legacy data, then activate. Activation loads that profile's plugins ──
+    Profiles.initialize()
 
     // ── 6. Background auto-updater ─────────────────────────────────────
     if (com.lagradost.cloudstream3.desktop.storage.DesktopSettings.autoUpdatePlugins()) {
@@ -120,9 +119,6 @@ fun main() {
             }
         }
     }
-
-    // ── 7. Profiles (migrates single-user data into "Main" on first run) ──
-    Profiles.initialize()
 
     application {
         val screenSize = java.awt.Toolkit.getDefaultToolkit().screenSize
@@ -181,39 +177,4 @@ private fun registerBuiltInProviders() {
     }
     println("Registered ${builtIns.size} built-in meta-providers")
 }
-
-/**
- * Scan the Extensions directory and load all installed plugin JARs.
- */
-private fun loadInstalledPlugins() {
-    val extensionsDir = PlatformPaths.extensionsDir
-    if (!extensionsDir.exists()) {
-        println("No extensions directory found at ${extensionsDir.absolutePath}")
-        return
-    }
-
-    val jarFiles = extensionsDir.walkTopDown()
-        .filter { it.isFile && (it.extension == "jar" || it.extension == "cs3") }
-        .filter { !it.name.endsWith("-jvm.jar") }
-        .toList()
-
-    if (jarFiles.isEmpty()) {
-        println("No plugins found in ${extensionsDir.absolutePath}")
-        return
-    }
-
-    var loaded = 0
-    var failed = 0
-    for (jarFile in jarFiles) {
-        try {
-            ExtensionLoader.loadAndInit(jarFile)
-            loaded++
-        } catch (e: Throwable) {
-            failed++
-            println("Failed to load plugin ${jarFile.name}: ${e.message}")
-        }
-    }
-    println("Plugin loading complete: $loaded loaded, $failed failed (of ${jarFiles.size} total)")
-}
-
 

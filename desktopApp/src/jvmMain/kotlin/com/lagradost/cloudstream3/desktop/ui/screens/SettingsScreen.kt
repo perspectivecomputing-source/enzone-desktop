@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
+import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
@@ -77,7 +78,9 @@ fun ComposeSettingsScreen(navController: NavController) {
             SettingsRow("Platform", PlatformPaths.currentOS.name)
         }
 
-        SettingsCard(title = "Providers") {
+        if (ContentPolicy.isKidsActive()) {
+            KidsManagedNotice()
+        } else SettingsCard(title = "Providers") {
             SettingsToggle(
                 title = "Enable NSFW providers",
                 checked = nsfwEnabled,
@@ -287,7 +290,7 @@ fun ComposeSettingsScreen(navController: NavController) {
 
         SettingsCard(title = "About") {
             SettingsRow("App", "Enzone")
-            SettingsRow("Version", "1.0.2")
+            SettingsRow("Version", "1.0.3")
             SettingsRow("Runtime", "Compose Desktop · JDK ${System.getProperty("java.version")}")
             SettingsRow("Providers loaded", APIHolder.allProviders.count { it.isRealProvider() }.toString())
         }
@@ -297,6 +300,17 @@ fun ComposeSettingsScreen(navController: NavController) {
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun KidsManagedNotice() {
+    SettingsCard(title = "Providers") {
+        Text(
+            "Managed in the kids profile editor",
+            color = Color(0xFFB3B3B3),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 
