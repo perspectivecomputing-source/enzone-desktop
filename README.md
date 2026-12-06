@@ -9,8 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/perspectivecomputing-source/enzone-desktop/releases/latest/download/Enzone-macOS.dmg">
+    <img src="https://img.shields.io/badge/Download-for%20macOS-3d50fa?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" />
+  </a>
+  &nbsp;
   <a href="https://github.com/perspectivecomputing-source/enzone-desktop/releases">
-    <img src="https://img.shields.io/badge/Releases-macOS%20builds-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Releases" />
+    <img src="https://img.shields.io/badge/Releases-all%20versions-111111?style=for-the-badge&logo=github&logoColor=white" alt="Releases" />
   </a>
   &nbsp;
   <a href="https://github.com/perspectivecomputing-source/enzone">
@@ -63,18 +67,19 @@ Internal packages remain `com.lagradost.cloudstream3` so existing CloudStream-fo
 
 ---
 
-## Run a packaged build
+## Download and install
 
-If you have a local `dist/Enzone.app` (produced by packaging):
+1. **[Download Enzone-macOS.dmg](https://github.com/perspectivecomputing-source/enzone-desktop/releases/latest/download/Enzone-macOS.dmg)** (about 360 MB).
+2. Open the DMG and drag **Enzone** into **Applications**.
+3. Launch Enzone from Applications.
+
+**First launch:** this build is not notarized by Apple, so macOS may say it cannot verify the app. Either right-click **Enzone** and choose **Open**, or run:
 
 ```bash
-open dist/Enzone.app
-# or
-cp -R dist/Enzone.app /Applications/
-open -a Enzone
+xattr -dr com.apple.quarantine /Applications/Enzone.app
 ```
 
-Prebuilt macOS builds will appear under [Releases](https://github.com/perspectivecomputing-source/enzone-desktop/releases) when published.
+Older versions are listed under [Releases](https://github.com/perspectivecomputing-source/enzone-desktop/releases).
 
 ---
 
