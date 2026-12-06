@@ -216,7 +216,7 @@ fun PinEntryDialog(
                     secondaryAction?.let { (label, action) ->
                         TextButton(onClick = action) { Text(label, color = Color.White) }
                     }
-                    TextButton(onClick = onDismiss) { Text("Cancel", color = DesktopUi.TextMuted) }
+                    TextButton(onClick = onDismiss) { Text("Cancel", color = Color(0xFFFF6B6B)) }
                 }
             }
         },
@@ -263,7 +263,7 @@ private fun PinCells(
                 val isNext = index == pin.length
                 Box(
                     modifier = Modifier
-                        .size(width = 60.dp, height = 52.dp)
+                        .size(width = 44.dp, height = 54.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(Color(0xFF1A1A1A))
                         .border(1.dp, if (isNext) Color(0xFF5A5A62) else Color.Transparent, RoundedCornerShape(10.dp)),
