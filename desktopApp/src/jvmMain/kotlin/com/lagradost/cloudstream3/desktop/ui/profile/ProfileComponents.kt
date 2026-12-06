@@ -3,12 +3,10 @@ package com.lagradost.cloudstream3.desktop.ui.profile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -179,12 +177,10 @@ fun PinEntryDialog(
     )
 }
 
-private enum class UnlockMode { TouchId, Pin }
-
 /**
- * Profile unlock. Touch ID is the default when this Mac has a fingerprint
- * enrolled; "Use PIN" is always under it. Machines without Touch ID go
- * straight to the PIN. Parent-PIN prompts do not come through here.
+ * Profile unlock. When this Mac has Touch ID set up, the system Touch ID sheet opens straight away
+ * and the app shows nothing of its own. The PIN dialog appears only when Touch ID is unavailable,
+ * fails, or the user picks "Use PIN" on the system sheet. Parent-PIN prompts do not come through here.
  */
 @Composable
 fun ProfileUnlockDialog(
@@ -194,18 +190,16 @@ fun ProfileUnlockDialog(
     verifyPin: (String) -> AuthResult,
     onSuccess: () -> Unit,
     onDismiss: () -> Unit,
+    onNotice: (String) -> Unit = {},
 ) {
-    var mode by remember { mutableStateOf<UnlockMode?>(null) }
+    var showPin by remember { mutableStateOf(false) }
+    var pinMessage by remember { mutableStateOf<String?>(null) }
     var touchAvailable by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var request by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun beginTouchId() {
         val id = ++request
-        busy = true
-        error = null
         scope.launch {
             val outcome = withContext(Dispatchers.IO) { signInWithTouchId() }
             if (outcome is TouchIdUnlock.SignedIn) {
@@ -213,89 +207,42 @@ fun ProfileUnlockDialog(
                 return@launch
             }
             if (id != request) return@launch
-            busy = false
             when (outcome) {
                 is TouchIdUnlock.SignedIn -> Unit
-                TouchIdUnlock.ChoosePin, TouchIdUnlock.Unavailable -> mode = UnlockMode.Pin
-                TouchIdUnlock.Cancelled -> Unit
-                is TouchIdUnlock.Failed -> error = outcome.message
-                is TouchIdUnlock.Blocked -> error = outcome.message
+                TouchIdUnlock.ChoosePin, TouchIdUnlock.Unavailable -> showPin = true
+                TouchIdUnlock.Cancelled -> onDismiss()
+                is TouchIdUnlock.Failed -> {
+                    pinMessage = outcome.message
+                    showPin = true
+                }
+                is TouchIdUnlock.Blocked -> {
+                    onNotice(outcome.message)
+                    onDismiss()
+                }
             }
         }
     }
 
-    fun usePin() {
-        request++
-        touchId.cancel()
-        busy = false
-        error = null
-        mode = UnlockMode.Pin
-    }
-
     LaunchedEffect(Unit) {
-        val ok = withContext(Dispatchers.IO) { touchId.available() }
-        touchAvailable = ok
-        if (ok) {
-            mode = UnlockMode.TouchId
-            beginTouchId()
-        } else {
-            mode = UnlockMode.Pin
-        }
+        touchAvailable = withContext(Dispatchers.IO) { touchId.available() }
+        if (touchAvailable) beginTouchId() else showPin = true
     }
     DisposableEffect(Unit) {
         onDispose { touchId.cancel() }
     }
 
-    when (mode) {
-        null -> Unit
-        UnlockMode.Pin -> PinEntryDialog(
+    if (showPin) {
+        PinEntryDialog(
             title = "Enter PIN for $profileName",
+            message = pinMessage,
             verify = verifyPin,
             onSuccess = { onSuccess() },
             onDismiss = onDismiss,
             secondaryAction = if (touchAvailable) "Use Touch ID" to {
-                mode = UnlockMode.TouchId
+                showPin = false
+                pinMessage = null
                 beginTouchId()
             } else null,
-        )
-        UnlockMode.TouchId -> AlertDialog(
-            onDismissRequest = {
-                touchId.cancel()
-                onDismiss()
-            },
-            containerColor = DesktopUi.SurfaceCard,
-            title = { Text(profileName, color = Color.White) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Fingerprint,
-                        contentDescription = "Touch ID",
-                        tint = Color.White,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = !busy) { beginTouchId() },
-                    )
-                    Text(
-                        if (busy) "Waiting for Touch ID…" else "Touch ID",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    error?.let { Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
-                    TextButton(onClick = ::usePin) { Text("Use PIN", color = Color.White) }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = {
-                    touchId.cancel()
-                    onDismiss()
-                }) { Text("Cancel", color = DesktopUi.TextMuted) }
-            },
         )
     }
 }

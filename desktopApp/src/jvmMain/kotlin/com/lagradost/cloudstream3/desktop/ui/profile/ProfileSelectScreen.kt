@@ -147,6 +147,7 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
             },
             onSuccess = { signingInto = null },
             onDismiss = { signingInto = null },
+            onNotice = { notice = it },
         )
     }
 }
