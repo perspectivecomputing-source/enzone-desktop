@@ -32,7 +32,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
+import com.lagradost.cloudstream3.desktop.platform.MacTouchId
 import com.lagradost.cloudstream3.desktop.profile.AuthResult
 import com.lagradost.cloudstream3.desktop.profile.ProfileOpResult
 import com.lagradost.cloudstream3.desktop.profile.Profiles
@@ -134,9 +134,11 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null) {
     authPrompt.Render()
 
     signingInto?.let { profile ->
-        PinEntryDialog(
-            title = "Enter PIN for ${profile.name}",
-            verify = { pin ->
+        ProfileUnlockDialog(
+            profileName = profile.name,
+            touchId = MacTouchId,
+            signInWithTouchId = { manager.signInWithTouchId(profile.id, MacTouchId) },
+            verifyPin = { pin ->
                 when (val result = manager.signIn(profile.id, pin)) {
                     is ProfileOpResult.Done -> AuthResult.Success
                     is ProfileOpResult.AuthFailed -> result.result
