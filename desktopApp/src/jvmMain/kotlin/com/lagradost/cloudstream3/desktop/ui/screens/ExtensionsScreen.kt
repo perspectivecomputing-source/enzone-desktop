@@ -13,31 +13,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.lagradost.cloudstream3.desktop.loader.ExtensionLoader
 import com.lagradost.cloudstream3.desktop.loader.PluginActivation
 import com.lagradost.cloudstream3.desktop.repo.ProfileExtensions
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
-import com.lagradost.cloudstream3.desktop.repo.RepositoryShortcode
 import com.lagradost.cloudstream3.desktop.repo.SitePlugin
-import com.lagradost.cloudstream3.desktop.repo.repositoryShortcodeGroups
 import com.lagradost.cloudstream3.desktop.storage.DesktopPluginFavourites
 import com.lagradost.cloudstream3.desktop.ui.components.PillTabs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.awt.Desktop
-import java.net.URI
 import java.io.File
 
 private fun repositoryUrlForName(repoName: String): String? =
@@ -49,7 +39,6 @@ fun ComposeExtensionScreen(navController: NavController) {
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("Repositories", "Installed")
     val syncGen by DesktopRepositoryManager.syncGeneration.collectAsState()
-    var showShortcodesDialog by remember { mutableStateOf(false) }
     var openRepository by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -93,7 +82,6 @@ fun ComposeExtensionScreen(navController: NavController) {
                     },
                     modifier = Modifier.weight(1f)
                 )
-                ShortcodesPill(onClick = { showShortcodesDialog = true })
             }
 
             Box(
@@ -112,193 +100,6 @@ fun ComposeExtensionScreen(navController: NavController) {
                     )
                     else -> InstalledTab(syncGeneration = syncGen)
                 }
-            }
-        }
-    }
-
-    if (showShortcodesDialog) {
-        ShortcodesDialog(
-            onDismiss = { showShortcodesDialog = false },
-            onAdded = {
-                showShortcodesDialog = false
-                openRepository = null
-                selectedTab = 0
-            }
-        )
-    }
-}
-
-@Composable
-private fun ShortcodesPill(onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        border = BorderStroke(1.dp, Color(0xFF333333)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color(0xFF141414),
-            contentColor = Color.White
-        ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-    ) {
-        Text("Shortcodes", color = Color.White, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
-private fun ShortcodesDialog(
-    onDismiss: () -> Unit,
-    onAdded: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var busyCode by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf<String?>(null) }
-    val clipboard = LocalClipboardManager.current
-
-    AlertDialog(
-        onDismissRequest = { if (busyCode == null) onDismiss() },
-        containerColor = Color(0xFF141414),
-        title = { Text("Shortcodes", color = Color.White) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "Tap Add to install a repository, or Copy to paste into + later. Source: CloudStream wiki.",
-                    color = Color(0xFFD1D5DB),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                TextButton(
-                    onClick = {
-                        runCatching {
-                            Desktop.getDesktop().browse(URI("https://cloudstream.miraheze.org/wiki/List_of_extensions"))
-                        }
-                    },
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Text("List of extensions ↗", color = Color.White)
-                }
-                statusText?.let {
-                    Text(
-                        it,
-                        color = if (it.startsWith("Failed") || it.startsWith("Error")) Color(0xFFB3B3B3) else Color.White,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    repositoryShortcodeGroups.forEach { group ->
-                        Text(
-                            group.title.uppercase(),
-                            color = Color(0xFF9CA3AF),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                        )
-                        group.items.forEach { shortcode ->
-                            ShortcodeRow(
-                                shortcode = shortcode,
-                                isBusy = busyCode == shortcode.code,
-                                enabled = busyCode == null,
-                                onCopy = {
-                                    clipboard.setText(AnnotatedString(shortcode.code))
-                                    statusText = "Copied ${shortcode.code}"
-                                },
-                                onAdd = {
-                                    busyCode = shortcode.code
-                                    statusText = "Adding ${shortcode.code}…"
-                                    scope.launch {
-                                        try {
-                                            val repo = withContext(Dispatchers.IO) {
-                                                DesktopRepositoryManager.addRepositoryFromShortcode(shortcode.code)
-                                            }
-                                            if (repo != null) {
-                                                withContext(Dispatchers.IO) { DesktopRepositoryManager.syncAll() }
-                                                onAdded()
-                                            } else {
-                                                statusText = "Failed to add ${shortcode.code}. Try again or paste the URL."
-                                                busyCode = null
-                                            }
-                                        } catch (e: Throwable) {
-                                            statusText = "Error: ${e.message}"
-                                            busyCode = null
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = busyCode == null) {
-                Text("Close", color = Color(0xFFD1D5DB))
-            }
-        }
-    )
-}
-
-@Composable
-private fun ShortcodeRow(
-    shortcode: RepositoryShortcode,
-    isBusy: Boolean,
-    enabled: Boolean,
-    onCopy: () -> Unit,
-    onAdd: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = if (shortcode.antiFeatures) "${shortcode.code} 🛑" else shortcode.code,
-                color = Color.White,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            Text(
-                text = shortcode.name,
-                color = Color(0xFF9CA3AF),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        TextButton(
-            onClick = onCopy,
-            enabled = enabled,
-            shape = RoundedCornerShape(999.dp),
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = Color(0xFF1A1A1A),
-                contentColor = Color.White
-            ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            Text("Copy", color = Color.White, style = MaterialTheme.typography.labelMedium)
-        }
-        Button(
-            onClick = onAdd,
-            enabled = enabled,
-            shape = RoundedCornerShape(999.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            if (isBusy) {
-                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Color.White)
-            } else {
-                Text("Add", color = Color.Black, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -973,7 +774,7 @@ fun RepositoriesTab(
 
         if (repos.isEmpty()) {
             Text(
-                "No repositories yet. Add a repo.json URL or use Shortcodes — same as CloudStream extensions.",
+                "No repositories yet. Add a repo.json URL to get started.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFD1D5DB)
             )
