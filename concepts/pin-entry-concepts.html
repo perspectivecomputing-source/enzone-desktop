@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PIN entry concepts — Enzone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Same tokens as DesktopUi in the app */
+      --bg: #000;
+      --card: #141414;
+      --elevated: #1a1a1a;
+      --ink: #fff;
+      --muted: #b3b3b3;
+      --divider: #2a2a2a;
+      --key: #1f1f1f;
+      --ui: "Instrument Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--ui);
+      background: #0c0c0e;
+      color: #f2f2f4;
+      padding: 2.25rem 1.5rem 5rem;
+    }
+    h1 { font-size: 1.6rem; letter-spacing: -0.035em; margin: 0 0 0.35rem; font-weight: 650; }
+    .lead { color: #8a8a93; margin: 0 0 1.25rem; max-width: 42rem; line-height: 1.5; font-size: 0.95rem; }
+    .howto {
+      color: #8a8a93; font-size: 0.85rem; margin: 0 0 1.5rem; padding: 0.7rem 0.9rem;
+      border: 1px solid #2a2a32; border-radius: 10px; max-width: 42rem; line-height: 1.5;
+    }
+    .howto kbd {
+      font-family: inherit; font-size: 0.78rem; border: 1px solid #3a3a44; border-bottom-width: 2px;
+      border-radius: 5px; padding: 0 0.35rem; color: #f2f2f4;
+    }
+    nav.jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 2rem; position: sticky; top: 0; z-index: 5; padding: 0.6rem 0; background: #0c0c0e; }
+    nav.jump a {
+      color: #8a8a93; text-decoration: none; font-size: 0.82rem; border: 1px solid #2a2a32;
+      border-radius: 999px; padding: 0.25rem 0.65rem;
+    }
+    nav.jump a:hover { color: #f2f2f4; border-color: #3f3f4a; }
+
+    section.concept { margin: 0 0 2.4rem; max-width: 46rem; }
+    .meta { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 0 0.6rem; }
+    .letter { font-weight: 700; font-size: 0.85rem; color: #0c0c0e; background: #f2f2f4; border-radius: 6px; padding: 0.1rem 0.45rem; }
+    .name { font-weight: 650; font-size: 1.02rem; letter-spacing: -0.02em; }
+    .note { color: #8a8a93; font-size: 0.86rem; line-height: 1.5; margin: 0.6rem 0 0; }
+
+    .stage {
+      background: var(--bg); border: 1px solid #1f1f25; border-radius: 14px;
+      padding: 2rem 1.5rem; display: flex; justify-content: center; min-height: 230px; align-items: center;
+    }
+    .comp {
+      width: 340px; background: var(--card); color: var(--ink); border-radius: 20px;
+      padding: 22px 22px 20px; position: relative;
+    }
+    .label { font-size: 0.8rem; color: var(--muted); }
+    .title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+    .hint { font-size: 0.78rem; color: #7a7a82; }
+    .status { min-height: 1.1em; font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 0.7rem; }
+
+    /* dots */
+    .dots { display: flex; gap: 10px; justify-content: center; align-items: center; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #4a4a52; display: block; }
+    .dots i.on { background: var(--ink); border-color: var(--ink); }
+
+    /* buttons */
+    .pill-btn {
+      appearance: none; border: 0; border-radius: 999px; background: var(--ink); color: #000;
+      font: inherit; font-weight: 600; font-size: 0.9rem; padding: 0.55rem 1.1rem; cursor: pointer;
+    }
+    .pill-btn:disabled { background: #2a2a2a; color: #6a6a72; cursor: default; }
+    .ghost {
+      appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit;
+      font-size: 0.88rem; padding: 0.45rem 0.5rem; cursor: pointer;
+    }
+    .ghost:hover { color: var(--ink); }
+    .round {
+      appearance: none; border: 0; width: 38px; height: 38px; border-radius: 50%;
+      background: var(--ink); color: #000; display: grid; place-items: center; cursor: pointer;
+      font-size: 1.05rem; font-weight: 700;
+    }
+    .round:disabled { background: #2a2a2a; color: #6a6a72; cursor: default; }
+    .fp { width: 22px; height: 22px; color: var(--ink); }
+    svg.fp { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+    /* keypad */
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .key {
+      appearance: none; border: 0; height: 50px; border-radius: 999px; background: var(--key);
+      color: var(--ink); font: inherit; font-size: 1.15rem; cursor: pointer;
+    }
+    .key:hover { background: #2a2a2a; }
+    .key.small { font-size: 0.72rem; color: var(--muted); }
+
+    /* A: inline row */
+    .row { display: flex; align-items: center; gap: 12px; }
+    .row .dots { flex: 1; justify-content: flex-start; }
+    .row .dots i { width: 9px; height: 9px; }
+
+    /* C: header row with chip */
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .chip {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--elevated); display: grid; place-items: center;
+      border: 0; color: var(--ink); cursor: pointer;
+    }
+
+    /* D: pill field */
+    .pill-field {
+      display: flex; align-items: center; gap: 8px; height: 52px; border-radius: 999px;
+      background: var(--elevated); padding: 0 8px 0 18px;
+    }
+    .pill-field .dots { flex: 1; justify-content: flex-start; gap: 9px; }
+    .pill-field .dots i { width: 9px; height: 9px; }
+    .eye { appearance: none; border: 0; background: transparent; color: var(--muted); font-size: 0.8rem; cursor: pointer; padding: 0.4rem; }
+
+    /* E: underline */
+    .line { border-bottom: 1px solid #3a3a42; padding: 14px 2px 10px; margin: 16px 0 8px; }
+    .line .dots { justify-content: flex-start; }
+    .actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 16px; }
+
+    /* F: avatar */
+    .avatar {
+      width: 84px; height: 84px; border-radius: 50%; background: var(--elevated);
+      display: grid; place-items: center; font-size: 2rem; font-weight: 600; margin: 4px auto 12px;
+    }
+
+    /* G: cells */
+    .cells { display: flex; gap: 6px; justify-content: center; }
+    .cells i {
+      width: 36px; height: 44px; border-radius: 10px; background: var(--elevated); display: grid; place-items: center;
+      border: 1px solid transparent; font-style: normal;
+    }
+    .cells i.on::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+    .cells i.cursor { border-color: #5a5a62; }
+
+    /* H: popover */
+    .popover { width: 260px; background: var(--card); border: 1px solid var(--divider); border-radius: 16px; padding: 16px; position: relative; margin: 14px auto 0; }
+    .popover::before {
+      content: ""; position: absolute; top: -7px; left: 50%; margin-left: -7px; width: 14px; height: 14px;
+      background: var(--card); border-left: 1px solid var(--divider); border-top: 1px solid var(--divider); transform: rotate(45deg);
+    }
+    .tile { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .tile .mini { width: 30px; height: 30px; border-radius: 50%; background: var(--elevated); display: grid; place-items: center; font-weight: 600; }
+    .popover .dots { gap: 8px; }
+    .popover .dots i { width: 8px; height: 8px; }
+
+    /* I: keyboard-first footer */
+    .footer { margin-top: 18px; display: flex; justify-content: center; gap: 14px; font-size: 0.72rem; color: #7a7a82; flex-wrap: wrap; }
+    .footer kbd { font-family: inherit; border: 1px solid #34343c; border-radius: 5px; padding: 0 0.3rem; color: var(--muted); }
+
+    /* J: ring */
+    .ring { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+    .ring i { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; border: 1.5px solid #4a4a52; }
+    .ring i.on { background: var(--ink); border-color: var(--ink); }
+    .ring i:nth-child(1) { transform: rotate(0deg) translateY(-88px); }
+    .ring i:nth-child(2) { transform: rotate(45deg) translateY(-88px); }
+    .ring i:nth-child(3) { transform: rotate(90deg) translateY(-88px); }
+    .ring i:nth-child(4) { transform: rotate(135deg) translateY(-88px); }
+    .ring i:nth-child(5) { transform: rotate(180deg) translateY(-88px); }
+    .ring i:nth-child(6) { transform: rotate(225deg) translateY(-88px); }
+    .ring i:nth-child(7) { transform: rotate(270deg) translateY(-88px); }
+    .ring i:nth-child(8) { transform: rotate(315deg) translateY(-88px); }
+    .ring .avatar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; width: 96px; height: 96px; }
+  </style>
+</head>
+<body>
+  <h1>PIN entry concepts</h1>
+  <p class="lead">Ten options for the profile PIN prompt. Same rules as the app: 4 to 8 digits, PIN and Touch ID stay available. Each card is one direction.</p>
+  <div class="howto">
+    Click a card to select it, then type digits. <kbd>Backspace</kbd> deletes, <kbd>Enter</kbd> unlocks at 4 or more digits. Touch ID and the buttons are demos and only show a status line.
+  </div>
+
+  <nav class="jump">
+    <a href="#a">A Inline row</a>
+    <a href="#b">B Keypad</a>
+    <a href="#c">C Header chip</a>
+    <a href="#d">D Pill field</a>
+    <a href="#e">E Underline</a>
+    <a href="#f">F Avatar</a>
+    <a href="#g">G Cells</a>
+    <a href="#h">H Popover</a>
+    <a href="#i">I Keyboard only</a>
+    <a href="#j">J Ring</a>
+  </nav>
+
+  <!-- A -->
+  <section class="concept" id="a" data-concept>
+    <div class="meta"><span class="letter">A</span><span class="name">Inline row</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="label">Personal</div>
+        <div class="row" style="margin-top:14px">
+          <div class="dots" data-dots="8"></div>
+          <button class="round" data-unlock disabled aria-label="Unlock">→</button>
+        </div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Smallest option. One line of dots and one arrow button, no title bar, no Cancel. Escape closes. Touch ID stays with the system sheet.</p>
+  </section>
+
+  <!-- B -->
+  <section class="concept" id="b" data-concept>
+    <div class="meta"><span class="letter">B</span><span class="name">Keypad</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="label" style="text-align:center">Personal</div>
+        <div class="dots" data-dots="8" style="margin-top:14px"></div>
+        <div class="keys">
+          <button class="key" data-key="1">1</button>
+          <button class="key" data-key="2">2</button>
+          <button class="key" data-key="3">3</button>
+          <button class="key" data-key="4">4</button>
+          <button class="key" data-key="5">5</button>
+          <button class="key" data-key="6">6</button>
+          <button class="key" data-key="7">7</button>
+          <button class="key" data-key="8">8</button>
+          <button class="key" data-key="9">9</button>
+          <button class="key" data-touch aria-label="Touch ID"><svg class="fp" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-8 8v1"/><path d="M12 8a4 4 0 0 0-4 4v2"/><path d="M16 12v1a4 4 0 0 1-.4 1.7"/><path d="M20 12a8 8 0 0 0-.9-3.7"/><path d="M12 12v4a6 6 0 0 1-.6 2.6"/><path d="M8 16.5c0 1.3-.3 2.5-.8 3.5"/><path d="M16.6 17c-.2 1.2-.5 2.3-.9 3.2"/></svg></button>
+          <button class="key" data-key="0">0</button>
+          <button class="key" data-key="back" aria-label="Delete">⌫</button>
+        </div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Keys are big, so it works with a trackpad. Fingerprint key sits where a thumb rests. Bigger than the others and the least minimal.</p>
+  </section>
+
+  <!-- C -->
+  <section class="concept" id="c" data-concept>
+    <div class="meta"><span class="letter">C</span><span class="name">Header chip</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="head">
+          <span class="title">Personal</span>
+          <button class="chip" data-touch aria-label="Use Touch ID"><svg class="fp" viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-8 8v1"/><path d="M12 8a4 4 0 0 0-4 4v2"/><path d="M16 12v1a4 4 0 0 1-.4 1.7"/><path d="M20 12a8 8 0 0 0-.9-3.7"/><path d="M12 12v4a6 6 0 0 1-.6 2.6"/><path d="M8 16.5c0 1.3-.3 2.5-.8 3.5"/><path d="M16.6 17c-.2 1.2-.5 2.3-.9 3.2"/></svg></button>
+        </div>
+        <div class="dots" data-dots="8"></div>
+        <div class="hint" style="text-align:center;margin-top:14px">Enter PIN · Touch ID in the corner</div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Title and fingerprint share one row. Digits submit on Enter. No buttons at the bottom, so the dialog gets shorter.</p>
+  </section>
+
+  <!-- D -->
+  <section class="concept" id="d" data-concept>
+    <div class="meta"><span class="letter">D</span><span class="name">Pill field</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="label" style="margin-bottom:12px">Personal</div>
+        <div class="pill-field">
+          <div class="dots" data-dots="8"></div>
+          <button class="eye" data-reveal aria-label="Show digits">show</button>
+        </div>
+        <div class="hint" style="margin-top:12px">Enter to unlock</div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">One pill input with a show toggle. Reads like the search field, so it matches the rest of the app. Enter submits.</p>
+  </section>
+
+  <!-- E -->
+  <section class="concept" id="e" data-concept>
+    <div class="meta"><span class="letter">E</span><span class="name">Underline</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="label">PIN for Personal</div>
+        <div class="line"><div class="dots" data-dots="8"></div></div>
+        <div class="actions">
+          <button class="ghost" data-touch>Touch ID</button>
+          <button class="ghost">Cancel</button>
+          <button class="pill-btn" data-unlock disabled>Unlock</button>
+        </div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Closest to the current screen, but with less chrome. One line, text buttons, no outlined box.</p>
+  </section>
+
+  <!-- F -->
+  <section class="concept" id="f" data-concept>
+    <div class="meta"><span class="letter">F</span><span class="name">Avatar</span></div>
+    <div class="stage">
+      <div class="comp" style="text-align:center">
+        <div class="avatar">P</div>
+        <div class="title" style="font-size:1rem">Personal</div>
+        <div class="dots" data-dots="8" style="margin-top:18px"></div>
+        <div class="hint" style="margin-top:14px">Enter PIN</div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Shows who is signing in and nothing else. Good when the profile tile is already visible and the dialog only has to confirm.</p>
+  </section>
+
+  <!-- G -->
+  <section class="concept" id="g" data-concept>
+    <div class="meta"><span class="letter">G</span><span class="name">Cells</span></div>
+    <div class="stage">
+      <div class="comp">
+        <div class="label" style="margin-bottom:12px;text-align:center">Personal</div>
+        <div class="cells" data-dots="4"></div>
+        <div style="margin-top:18px"><button class="pill-btn" data-unlock disabled style="width:100%">Unlock</button></div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Four cells for a four-digit PIN. The app currently allows 4 to 8 digits, so this needs a rule change before it ships.</p>
+  </section>
+
+  <!-- H -->
+  <section class="concept" id="h" data-concept>
+    <div class="meta"><span class="letter">H</span><span class="name">Anchored popover</span></div>
+    <div class="stage" style="flex-direction:column;gap:0">
+      <div class="popover">
+        <div class="tile"><span class="mini">P</span><span class="title" style="font-size:0.95rem">Personal</span></div>
+        <div class="dots" data-dots="8"></div>
+        <div class="hint" style="text-align:center;margin-top:12px">Enter to unlock · esc to close</div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">No modal and no backdrop. The popover points at the profile tile that was clicked. Lightest weight, but needs the tile position.</p>
+  </section>
+
+  <!-- I -->
+  <section class="concept" id="i" data-concept>
+    <div class="meta"><span class="letter">I</span><span class="name">Keyboard only</span></div>
+    <div class="stage">
+      <div class="comp" style="text-align:center">
+        <div class="title" style="font-size:1rem">Personal</div>
+        <div class="dots" data-dots="8" style="margin-top:20px"></div>
+        <div class="footer">
+          <span><kbd>enter</kbd> unlock</span>
+          <span><kbd>esc</kbd> cancel</span>
+          <span><kbd>4–8</kbd> digits</span>
+        </div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">Only the title, the dots, and a footer of key hints. Fits a desktop app, but there is no visible button for the mouse.</p>
+  </section>
+
+  <!-- J -->
+  <section class="concept" id="j" data-concept>
+    <div class="meta"><span class="letter">J</span><span class="name">Ring</span></div>
+    <div class="stage">
+      <div class="comp" style="text-align:center">
+        <div class="ring">
+          <div class="avatar" style="font-size:1.6rem">P</div>
+          <i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i>
+        </div>
+        <div class="title" style="font-size:1rem;margin-top:12px">Personal</div>
+        <div class="hint" style="margin-top:6px">Enter PIN</div>
+        <div class="status" data-status></div>
+      </div>
+    </div>
+    <p class="note">The avatar is the focus. Each digit lights a point on the ring. Playful and small, but the ring is harder to read at a glance than dots.</p>
+  </section>
+
+  <script>
+    // Demo only: one shared keypad logic for every concept.
+    const MIN = 4, MAX = 8;
+    const cards = [...document.querySelectorAll('[data-concept]')];
+    let active = null;
+
+    // Build the dot/cell elements for each card.
+    cards.forEach((card) => {
+      card.tabIndex = 0;
+      card.pin = '';
+      card.max = MAX;
+      const host = card.querySelector('[data-dots]');
+      if (host) {
+        card.max = Math.min(MAX, Number(host.dataset.dots));
+        host.innerHTML = Array.from({ length: Number(host.dataset.dots) }, () => '<i></i>').join('');
+      }
+    });
+
+    function render(card) {
+      const pin = card.pin;
+      const dots = card.querySelectorAll('[data-dots] i, [data-dot]');
+      dots.forEach((d, i) => d.classList.toggle('on', i < pin.length));
+      const cells = card.querySelector('.cells');
+      if (cells) {
+        [...cells.children].forEach((c, i) => {
+          c.classList.toggle('on', i < pin.length);
+          c.classList.toggle('cursor', i === pin.length && pin.length < card.max);
+        });
+      }
+      card.querySelectorAll('[data-unlock]').forEach((b) => (b.disabled = pin.length < MIN));
+    }
+
+    function setStatus(card, text) {
+      const s = card.querySelector('[data-status]');
+      if (s) s.textContent = text;
+    }
+
+    function press(card, key) {
+      if (key === 'back') card.pin = card.pin.slice(0, -1);
+      else if (/^\d$/.test(key) && card.pin.length < card.max) card.pin += key;
+      else if (key === 'enter') {
+        setStatus(card, card.pin.length >= MIN ? 'Unlocked (demo)' : `Needs ${MIN} digits`);
+        return;
+      }
+      // Concept D's show toggle reveals the digits in its status line.
+      setStatus(card, card.revealed ? card.pin : '');
+      render(card);
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener('focusin', () => (active = card));
+      card.addEventListener('click', (e) => {
+        active = card;
+        const key = e.target.closest('[data-key]');
+        if (key) return press(card, key.dataset.key);
+        if (e.target.closest('[data-touch]')) return setStatus(card, 'Touch ID (demo)');
+        if (e.target.closest('[data-reveal]')) {
+          const b = e.target.closest('[data-reveal]');
+          card.revealed = !card.revealed;
+          b.textContent = card.revealed ? 'hide' : 'show';
+          return setStatus(card, card.revealed ? card.pin : '');
+        }
+        if (e.target.closest('[data-unlock]')) return press(card, 'enter');
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!active) return;
+      if (/^\d$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter') {
+        e.preventDefault();
+        press(active, e.key === 'Backspace' ? 'back' : e.key === 'Enter' ? 'enter' : e.key);
+      }
+    });
+  </script>
+</body>
+</html>
