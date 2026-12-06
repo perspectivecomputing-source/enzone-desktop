@@ -81,6 +81,16 @@ xattr -dr com.apple.quarantine /Applications/Enzone.app
 
 Older versions are listed under [Releases](https://github.com/perspectivecomputing-source/enzone-desktop/releases).
 
+## Permissions
+
+Enzone asks macOS for no privacy permissions. It does not read Desktop, Documents, Downloads, Pictures (Photos), or any other personal folder.
+
+- **App data:** stored in `~/Library/Application Support/Enzone` (bookmarks, history, settings, installed extensions). macOS does not gate this folder.
+- **Backup:** Export and Import use the standard macOS save and open panels. Enzone only receives the file you pick.
+- **Network:** needed to load streams and extension repositories. No permission prompt is involved.
+
+Community `.cs3` extensions run inside Enzone with the same access as the app, so only install extensions you trust.
+
 ---
 
 ## Build from source

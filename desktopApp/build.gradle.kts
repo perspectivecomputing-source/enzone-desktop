@@ -65,7 +65,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Enzone"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.1"
             description = "Enzone — extension-based media player for macOS"
             vendor = "Enzone"
             copyright = "GPL-3.0"

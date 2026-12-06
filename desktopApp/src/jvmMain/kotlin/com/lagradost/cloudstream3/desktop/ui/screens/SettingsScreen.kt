@@ -27,8 +27,8 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
+import java.awt.FileDialog
+import java.awt.Frame
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -254,7 +254,7 @@ fun ComposeSettingsScreen(navController: NavController) {
                                 .withZone(ZoneId.systemDefault())
                                 .format(Instant.now())
                             val defaultName = "enzone-backup-$stamp.json"
-                            val chosen = withContext(Dispatchers.IO) {
+                            val chosen = withContext(Dispatchers.Main) {
                                 pickSaveFile(defaultName)
                             }
                             if (chosen != null) {
@@ -271,7 +271,7 @@ fun ComposeSettingsScreen(navController: NavController) {
                 OutlinedButton(
                     onClick = {
                         scope.launch {
-                            val chosen = withContext(Dispatchers.IO) { pickOpenFile() }
+                            val chosen = withContext(Dispatchers.Main) { pickOpenFile() }
                             if (chosen != null) {
                                 val ok = withContext(Dispatchers.IO) { DesktopDataStore.importBackup(chosen) }
                                 flash(if (ok) "Backup restored. Restart recommended." else "Restore failed.")
@@ -287,7 +287,7 @@ fun ComposeSettingsScreen(navController: NavController) {
 
         SettingsCard(title = "About") {
             SettingsRow("App", "Enzone")
-            SettingsRow("Version", "1.0.0")
+            SettingsRow("Version", "1.0.1")
             SettingsRow("Runtime", "Compose Desktop · JDK ${System.getProperty("java.version")}")
             SettingsRow("Providers loaded", APIHolder.allProviders.count { it.isRealProvider() }.toString())
         }
@@ -370,23 +370,27 @@ private fun FlowChips(
     }
 }
 
+// Uses the native AWT FileDialog (NSSavePanel / NSOpenPanel on macOS) instead of Swing's
+// JFileChooser. The system panel only hands back the file the user picked, so Enzone never
+// enumerates ~/Desktop, ~/Documents, ~/Downloads or ~/Pictures itself.
+// Must run on the main/AWT thread; the call blocks until the panel closes.
 private fun pickSaveFile(defaultName: String): File? {
-    val chooser = JFileChooser().apply {
-        dialogTitle = "Export Enzone backup"
-        selectedFile = File(defaultName)
-        fileFilter = FileNameExtensionFilter("JSON", "json")
+    val dialog = FileDialog(null as Frame?, "Export Enzone backup", FileDialog.SAVE).apply {
+        file = defaultName
+        isVisible = true
     }
-    return if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-        var f = chooser.selectedFile
-        if (!f.name.endsWith(".json")) f = File(f.parentFile, f.name + ".json")
-        f
-    } else null
+    val dir = dialog.directory ?: return null
+    val name = dialog.file ?: return null
+    val f = File(dir, name)
+    return if (f.name.endsWith(".json")) f else File(f.parentFile, f.name + ".json")
 }
 
 private fun pickOpenFile(): File? {
-    val chooser = JFileChooser().apply {
-        dialogTitle = "Import Enzone backup"
-        fileFilter = FileNameExtensionFilter("JSON", "json")
+    val dialog = FileDialog(null as Frame?, "Import Enzone backup", FileDialog.LOAD).apply {
+        setFilenameFilter { _, name -> name.endsWith(".json", ignoreCase = true) }
+        isVisible = true
     }
-    return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
+    val dir = dialog.directory ?: return null
+    val name = dialog.file ?: return null
+    return File(dir, name)
 }
