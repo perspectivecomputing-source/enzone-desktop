@@ -47,10 +47,10 @@ class PinHasher(private val iterations: Int = DEFAULT_ITERATIONS) {
         private val b64 = Base64.getEncoder()
         private val b64d = Base64.getDecoder()
 
-        const val MIN_LENGTH = 4
-        const val MAX_LENGTH = 8
+        /** Every PIN is exactly this many digits. */
+        const val LENGTH = 4
 
         fun isValidFormat(pin: String): Boolean =
-            pin.length in MIN_LENGTH..MAX_LENGTH && pin.all { it in '0'..'9' }
+            pin.length == LENGTH && pin.all { it in '0'..'9' }
     }
 }

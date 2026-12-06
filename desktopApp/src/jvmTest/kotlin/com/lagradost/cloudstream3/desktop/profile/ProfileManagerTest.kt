@@ -165,14 +165,16 @@ class ProfileManagerTest {
     @Test
     fun noPinOrHashIsWrittenToProfileFiles() {
         val manager = newManager().apply { initialize() }
-        manager.setParentPin("86428642", null)
-        manager.create("Private", pin = "13571357")
-        manager.create("Kid", ProfileType.KIDS, pin = "24682468", parent = "86428642")
+        manager.setParentPin("8642", null)
+        manager.create("Private", pin = "1357")
+        manager.create("Kid", ProfileType.KIDS, pin = "2468", parent = "8642")
 
         val written = root.walkTopDown().filter { it.isFile }.joinToString("\n") { it.readText() }
-        listOf("13571357", "24682468", "86428642", "pbkdf2").forEach { secret ->
-            assertFalse(secret in written, "\"$secret\" leaked into app files")
+        // A 4-digit PIN can occur by chance inside random hash text, so match it as a whole JSON value.
+        listOf("1357", "2468", "8642").forEach { secret ->
+            assertFalse("\"$secret\"" in written, "PIN \"$secret\" leaked into app files")
         }
+        assertFalse("pbkdf2" in written, "password hash leaked into app files")
         assertNotNull(secrets.get("parent"))
     }
 

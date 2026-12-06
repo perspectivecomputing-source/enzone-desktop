@@ -37,7 +37,7 @@ class ProfileAuthService(
     fun verifyParentPin(pin: String): AuthResult = verify(PARENT_ACCOUNT, pin)
 
     private fun store(account: String, pin: String) {
-        require(PinHasher.isValidFormat(pin)) { "PIN must be ${PinHasher.MIN_LENGTH}-${PinHasher.MAX_LENGTH} digits" }
+        require(PinHasher.isValidFormat(pin)) { "PIN must be ${PinHasher.LENGTH} digits" }
         secrets.set(account, hasher.hash(pin))
         attempts.remove(account)
     }

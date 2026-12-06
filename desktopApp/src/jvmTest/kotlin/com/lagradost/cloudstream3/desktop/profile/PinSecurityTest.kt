@@ -32,9 +32,9 @@ class PinSecurityTest {
     @Test
     fun pinFormat() {
         assertTrue(PinHasher.isValidFormat("1234"))
-        assertTrue(PinHasher.isValidFormat("12345678"))
         assertFalse(PinHasher.isValidFormat("123"))
-        assertFalse(PinHasher.isValidFormat("123456789"))
+        assertFalse(PinHasher.isValidFormat("12345"))
+        assertFalse(PinHasher.isValidFormat("12345678"))
         assertFalse(PinHasher.isValidFormat("12a4"))
     }
 

@@ -199,7 +199,7 @@ fun ProfileEditor(existing: UserProfile?, initialCredential: String?, onClose: (
             if (creating) {
                 EditorToggle("Require a PIN to open this profile", requirePin) { requirePin = it; error = null }
                 if (requirePin) {
-                    PinTextField(newPin, { newPin = it }, "PIN (${PinHasher.MIN_LENGTH}-${PinHasher.MAX_LENGTH} digits)")
+                    PinTextField(newPin, { newPin = it }, "PIN (${PinHasher.LENGTH} digits)")
                     PinTextField(confirmPin, { confirmPin = it }, "Confirm PIN")
                 }
             } else {
@@ -343,7 +343,7 @@ private fun EditorToggle(title: String, checked: Boolean, onCheckedChange: (Bool
 private fun PinTextField(value: String, onValueChange: (String) -> Unit, label: String) {
     OutlinedTextField(
         value = value,
-        onValueChange = { onValueChange(it.filter(Char::isDigit).take(PinHasher.MAX_LENGTH)) },
+        onValueChange = { onValueChange(it.filter(Char::isDigit).take(PinHasher.LENGTH)) },
         label = { Text(label) },
         singleLine = true,
         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),

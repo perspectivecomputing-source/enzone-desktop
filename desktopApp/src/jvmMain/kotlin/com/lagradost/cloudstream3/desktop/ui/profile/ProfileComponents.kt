@@ -47,6 +47,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 
 const val AVATAR_PRESET_COUNT = 7
 
@@ -92,7 +100,7 @@ fun ProfileAvatarImage(
 
 fun authMessage(result: AuthResult): String = when (result) {
     AuthResult.Success -> ""
-    AuthResult.InvalidFormat -> "PIN must be ${PinHasher.MIN_LENGTH}-${PinHasher.MAX_LENGTH} digits."
+    AuthResult.InvalidFormat -> "PIN must be ${PinHasher.LENGTH} digits."
     is AuthResult.Incorrect -> "Incorrect PIN. ${result.attemptsBeforeLockout} attempts left before a short lockout."
     is AuthResult.LockedOut -> "Too many incorrect attempts. Try again in ${result.retryInSeconds}s."
 }
@@ -107,7 +115,7 @@ private fun PinField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = { input -> onValueChange(input.filter(Char::isDigit).take(PinHasher.MAX_LENGTH)) },
+        onValueChange = { input -> onValueChange(input.filter(Char::isDigit).take(PinHasher.LENGTH)) },
         label = { Text(label) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
@@ -121,7 +129,10 @@ private fun PinField(
     )
 }
 
-/** Asks for an existing PIN; [verify] runs off the UI thread (PBKDF2 is deliberately slow). */
+/**
+ * Asks for an existing PIN. Layout G: centered [title], four cells, full-width Unlock.
+ * [verify] runs off the UI thread (PBKDF2 is deliberately slow).
+ */
 @Composable
 fun PinEntryDialog(
     title: String,
@@ -139,7 +150,7 @@ fun PinEntryDialog(
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     fun submit() {
-        if (busy) return
+        if (busy || pin.length != PinHasher.LENGTH) return
         val attempt = pin
         busy = true
         scope.launch {
@@ -157,24 +168,114 @@ fun PinEntryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DesktopUi.SurfaceCard,
-        title = { Text(title, color = Color.White) },
+        title = null,
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                message?.let { Text(it, color = DesktopUi.TextMuted, style = MaterialTheme.typography.bodyMedium) }
-                PinField(pin, { pin = it; error = null }, "PIN", ::submit, Modifier.focusRequester(focus))
-                error?.let { Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
-                secondaryAction?.let { (label, action) ->
-                    TextButton(onClick = action) { Text(label, color = Color.White) }
+            Column(
+                modifier = Modifier.width(300.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(
+                    title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                message?.let {
+                    Text(it, color = DesktopUi.TextMuted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                PinCells(
+                    pin = pin,
+                    focus = focus,
+                    onChange = { pin = it; error = null },
+                    onSubmit = ::submit,
+                )
+                error?.let {
+                    Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                Button(
+                    onClick = ::submit,
+                    enabled = !busy && pin.length == PinHasher.LENGTH,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color.Black,
+                        disabledContainerColor = Color(0xFF2A2A2A),
+                        disabledContentColor = Color(0xFF6A6A72),
+                    ),
+                ) {
+                    Text(if (busy) "Checking…" else "Unlock")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    secondaryAction?.let { (label, action) ->
+                        TextButton(onClick = action) { Text(label, color = Color.White) }
+                    }
+                    TextButton(onClick = onDismiss) { Text("Cancel", color = DesktopUi.TextMuted) }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = ::submit, enabled = !busy && pin.isNotEmpty()) {
-                Text(if (busy) "Checking…" else "Unlock", color = Color.White)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = DesktopUi.TextMuted) } }
+        confirmButton = {},
+        dismissButton = null,
     )
+}
+
+/**
+ * The PIN as [PinHasher.LENGTH] cells. A hidden text field takes the digits, so typing, paste and
+ * Enter work the same as a normal field. Clicking the cells focuses it again.
+ */
+@Composable
+private fun PinCells(
+    pin: String,
+    focus: FocusRequester,
+    onChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.clickable(interactionSource = interaction, indication = null) { focus.requestFocus() },
+    ) {
+        BasicTextField(
+            value = pin,
+            onValueChange = { input -> onChange(input.filter(Char::isDigit).take(PinHasher.LENGTH)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            cursorBrush = SolidColor(Color.Transparent),
+            textStyle = TextStyle(color = Color.Transparent),
+            modifier = Modifier
+                .size(1.dp)
+                .alpha(0f)
+                .focusRequester(focus)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {
+                        onSubmit(); true
+                    } else false
+                },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(PinHasher.LENGTH) { index ->
+                val isNext = index == pin.length
+                Box(
+                    modifier = Modifier
+                        .size(width = 60.dp, height = 52.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF1A1A1A))
+                        .border(1.dp, if (isNext) Color(0xFF5A5A62) else Color.Transparent, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (index < pin.length) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -233,7 +334,7 @@ fun ProfileUnlockDialog(
 
     if (showPin) {
         PinEntryDialog(
-            title = "Enter PIN for $profileName",
+            title = profileName,
             message = pinMessage,
             verify = verifyPin,
             onSuccess = { onSuccess() },
@@ -291,7 +392,7 @@ fun CreatePinDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 message?.let { Text(it, color = DesktopUi.TextMuted, style = MaterialTheme.typography.bodyMedium) }
-                PinField(pin, { pin = it; error = null }, "New PIN (${PinHasher.MIN_LENGTH}-${PinHasher.MAX_LENGTH} digits)", ::submit, Modifier.focusRequester(focus))
+                PinField(pin, { pin = it; error = null }, "New PIN (${PinHasher.LENGTH} digits)", ::submit, Modifier.focusRequester(focus))
                 PinField(confirm, { confirm = it; error = null }, "Confirm PIN", ::submit)
                 error?.let { Text(it, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
             }

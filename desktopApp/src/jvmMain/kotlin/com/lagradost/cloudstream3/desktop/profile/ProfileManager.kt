@@ -273,7 +273,7 @@ class ProfileManager(
     }
 
     private fun invalidPin() =
-        ProfileOpResult.Invalid("PIN must be ${PinHasher.MIN_LENGTH}-${PinHasher.MAX_LENGTH} digits")
+        ProfileOpResult.Invalid("PIN must be ${PinHasher.LENGTH} digits")
 
     private fun find(id: String) = _profiles.value.find { it.id == id }
 
