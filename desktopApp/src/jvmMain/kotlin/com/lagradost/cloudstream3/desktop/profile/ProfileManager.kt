@@ -73,6 +73,29 @@ class ProfileManager(
 
     fun hasParentPin(): Boolean = auth.hasParentPin()
 
+    /**
+     * True when the profile is marked PIN-protected but no PIN is stored for it, which is what a
+     * restore from backup leaves behind (PINs are never backed up). Such a profile can't be
+     * unlocked by any entry, so it has to be given a new PIN instead.
+     */
+    fun needsNewPin(profile: UserProfile): Boolean = profile.hasPin && !auth.hasProfilePin(profile.id)
+
+    /** True for a kids profile while no parent PIN exists, so nobody could ever leave or edit it. */
+    fun needsParentPin(profile: UserProfile): Boolean = profile.isKids && !auth.hasParentPin()
+
+    /**
+     * Sets a PIN for a profile that [needsNewPin]. Needs no credential because there is nothing
+     * to check against; it refuses outright when a PIN exists, so it can't be used to bypass one.
+     */
+    @Synchronized
+    fun resetLostPin(profileId: String, newPin: String): ProfileOpResult {
+        val existing = find(profileId) ?: return ProfileOpResult.Invalid("Profile not found")
+        if (!needsNewPin(existing)) return ProfileOpResult.Invalid("This profile already has a PIN")
+        if (!PinHasher.isValidFormat(newPin)) return invalidPin()
+        auth.setProfilePin(profileId, newPin)
+        return ProfileOpResult.Done(existing)
+    }
+
     fun requirementToSignIn(profile: UserProfile): AuthRequirement =
         if (profile.hasPin) AuthRequirement.PROFILE_PIN else AuthRequirement.NONE
 
@@ -102,6 +125,8 @@ class ProfileManager(
         if (blockedByKidsSession(profileId)) {
             return ProfileOpResult.Invalid("Enter the parent PIN to leave a kids profile")
         }
+        if (needsNewPin(profile)) return ProfileOpResult.Invalid("Set a new PIN for ${profile.name} first")
+        if (needsParentPin(profile)) return ProfileOpResult.Invalid("Set a parent PIN before using ${profile.name}")
         check(profile, requirementToSignIn(profile), pin)?.let { return it }
         activate(profile)
         return ProfileOpResult.Done(profile)

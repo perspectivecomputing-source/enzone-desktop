@@ -46,6 +46,20 @@ class JsonKeyStore(val file: File?) {
         save()
     }
 
+    /** Replaces the in-memory map with whatever is on disk now. Does not write. */
+    @Synchronized
+    fun reload() {
+        val source = file ?: return
+        val fresh: Map<String, String> = try {
+            if (source.exists()) mapper.readValue(source) else emptyMap()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return
+        }
+        values.clear()
+        values.putAll(fresh)
+    }
+
     @Synchronized
     fun save() {
         val target = file ?: return

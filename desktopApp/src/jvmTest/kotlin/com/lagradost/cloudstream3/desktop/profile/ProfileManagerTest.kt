@@ -217,4 +217,78 @@ class ProfileManagerTest {
         assertIs<ProfileOpResult.Invalid>(manager.createProfile(ProfileDraft("main"), null, null))
         assertIs<ProfileOpResult.Invalid>(manager.createProfile(ProfileDraft("Ok"), "12", null))
     }
+
+    // After a restore the profile list says "has PIN" but no PIN is stored (they aren't backed up).
+    private fun restoredManager(): ProfileManager {
+        File(root, "profiles.json").writeText(
+            """
+            {"version":2,"profiles":[
+              {"id":"adult","name":"Main","type":"ADULT","hasPin":true,"createdAt":1},
+              {"id":"open","name":"Open","type":"ADULT","hasPin":false,"createdAt":2},
+              {"id":"kid","name":"Kid","type":"KIDS","hasPin":false,"createdAt":3}
+            ]}
+            """.trimIndent()
+        )
+        return newManager().apply { initialize() }
+    }
+
+    @Test
+    fun restoredPinProfileCanOnlyBeUsedAfterSettingANewPin() {
+        val manager = restoredManager()
+        val adult = manager.profiles.value.first { it.id == "adult" }
+
+        assertTrue(manager.needsNewPin(adult))
+        assertFalse(manager.needsNewPin(manager.profiles.value.first { it.id == "open" }))
+
+        // Without this guard every attempt would just read "incorrect PIN" and eventually lock out.
+        assertIs<ProfileOpResult.Invalid>(manager.signIn("adult", "1234"))
+        assertNull(manager.active.value)
+
+        assertIs<ProfileOpResult.Invalid>(manager.resetLostPin("adult", "12"), "bad format")
+        assertIs<ProfileOpResult.Done>(manager.resetLostPin("adult", "2580"))
+        assertFalse(manager.needsNewPin(adult))
+        assertTrue(manager.profiles.value.first { it.id == "adult" }.hasPin, "still PIN protected")
+
+        assertIs<ProfileOpResult.AuthFailed>(manager.signIn("adult", "0000"))
+        assertIs<ProfileOpResult.Done>(manager.signIn("adult", "2580"))
+    }
+
+    @Test
+    fun resetLostPinCannotBeUsedToTakeOverAProfileThatHasAPin() {
+        val manager = newManager().apply { initialize() }
+        val private = manager.create("Private", pin = "4321")
+
+        assertFalse(manager.needsNewPin(private))
+        assertIs<ProfileOpResult.Invalid>(manager.resetLostPin(private.id, "0000"))
+        assertIs<ProfileOpResult.AuthFailed>(manager.signIn(private.id, "0000"), "old PIN unchanged")
+        assertIs<ProfileOpResult.Done>(manager.signIn(private.id, "4321"))
+    }
+
+    @Test
+    fun restoredKidsProfileNeedsAParentPinSoNobodyIsTrappedInIt() {
+        val manager = restoredManager()
+        val kid = manager.profiles.value.first { it.id == "kid" }
+
+        assertTrue(manager.needsParentPin(kid))
+        // Entering a kids profile with no parent PIN would make it impossible to ever leave.
+        assertIs<ProfileOpResult.Invalid>(manager.signIn("kid", null))
+        assertNull(manager.active.value)
+
+        assertIs<ProfileOpResult.Done>(manager.setParentPin("9999", null))
+        assertFalse(manager.needsParentPin(kid))
+        assertIs<ProfileOpResult.Done>(manager.signIn("kid", null))
+        assertIs<ProfileOpResult.AuthFailed>(manager.signOut("0000"))
+        assertIs<ProfileOpResult.Done>(manager.signOut("9999"))
+    }
+
+    @Test
+    fun aRestoredProfileWithPinsStillInKeychainKeepsWorkingNormally() {
+        val first = newManager().apply { initialize() }
+        val private = first.create("Private", pin = "4321")
+        // Same Mac, app reinstalled: the Keychain still holds the verifier.
+        val reinstalled = newManager().apply { initialize() }
+
+        assertFalse(reinstalled.needsNewPin(private))
+        assertIs<ProfileOpResult.Done>(reinstalled.signIn(private.id, "4321"))
+    }
 }

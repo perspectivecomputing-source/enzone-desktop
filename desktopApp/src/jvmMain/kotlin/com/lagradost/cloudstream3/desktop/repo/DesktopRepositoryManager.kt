@@ -418,6 +418,48 @@ object DesktopRepositoryManager {
         updated
     }
 
+    /**
+     * Downloads plugins that a profile has enabled but whose file is gone. That is the state after
+     * a restore from backup, which saves the lists but not the plugin files. Only fetches what is
+     * missing, so on a normal launch it does no network work. Plugins that can't be found or
+     * downloaded stay missing and are retried on the next launch.
+     */
+    suspend fun reinstallMissingPlugins(): Int = withContext(Dispatchers.IO) {
+        val missing = ProfileExtensions.enabledAcrossProfiles()
+            .filter { !ProfileExtensions.jarFor(it).exists() }
+            .toMutableSet()
+        if (missing.isEmpty()) return@withContext 0
+
+        println("Reinstall: ${missing.size} enabled plugin(s) are missing from disk")
+        var reinstalled = 0
+        for (saved in ProfileExtensions.repositoriesAcrossProfiles()) {
+            if (missing.isEmpty()) break
+            try {
+                val repo = fetchRepository(saved.url) ?: continue
+                val plugins = repo.pluginLists.flatMap { fetchPlugins(it) }.distinctBy { it.internalName }
+                // The plugin tab names jar folders after the saved repo name, the updater after the manifest's.
+                val folderNames = listOf(saved.name, repo.name).distinct()
+                for (plugin in plugins) {
+                    val folder = folderNames.firstOrNull {
+                        ProfileExtensions.relativePath(it, plugin.internalName) in missing
+                    } ?: continue
+                    if (downloadPlugin(folder, plugin) != null) {
+                        missing.remove(ProfileExtensions.relativePath(folder, plugin.internalName))
+                        reinstalled++
+                    }
+                }
+            } catch (e: Exception) {
+                println("Reinstall: could not read repository ${saved.url}: ${e.message}")
+            }
+        }
+        if (reinstalled > 0) {
+            com.lagradost.cloudstream3.desktop.loader.PluginActivation.apply()
+            syncGeneration.value = syncGeneration.value + 1
+        }
+        println("Reinstall: restored $reinstalled plugin(s), ${missing.size} still missing")
+        reinstalled
+    }
+
     fun getAllPlugins(): List<Pair<String, SitePlugin>> {
         val list = mutableListOf<Pair<String, SitePlugin>>()
         for (saved in getSavedRepositories()) {

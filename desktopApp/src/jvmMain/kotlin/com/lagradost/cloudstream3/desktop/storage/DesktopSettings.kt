@@ -81,6 +81,14 @@ object DesktopSettings {
         DesktopDataStore.setKey(AUTO_UPDATE_PLUGINS, enabled)
     }
 
+    /** Automatic backups to ~/enzone/backup. On unless the user turns it off. Shared by all profiles. */
+    fun autoBackup(): Boolean =
+        DesktopDataStore.getKey<Boolean>(DataStoreKeys.AUTO_BACKUP) ?: true
+
+    fun setAutoBackup(enabled: Boolean) {
+        DesktopDataStore.setKey(DataStoreKeys.AUTO_BACKUP, enabled)
+    }
+
     fun searchHistory(): List<String> =
         DesktopDataStore.getKey<List<String>>(SEARCH_HISTORY) ?: emptyList()
 

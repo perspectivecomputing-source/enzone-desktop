@@ -61,6 +61,8 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null, onOpenSettings: (() -> Uni
     var editing by remember { mutableStateOf<EditorTarget?>(null) }
     var signingInto by remember { mutableStateOf<UserProfile?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var newPinFor by remember { mutableStateOf<MissingPin?>(null) }
+    var parentPinFor by remember { mutableStateOf<MissingPin?>(null) }
 
     editing?.let { target ->
         Box(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 20.dp)) {
@@ -69,9 +71,17 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null, onOpenSettings: (() -> Uni
         return
     }
 
+    /** True when the profile can't be used until a PIN is set; opens the right dialog for it. */
+    fun promptForMissingPin(profile: UserProfile, thenSignIn: Boolean): Boolean = when {
+        manager.needsNewPin(profile) -> { newPinFor = MissingPin(profile, thenSignIn); true }
+        manager.needsParentPin(profile) -> { parentPinFor = MissingPin(profile, thenSignIn); true }
+        else -> false
+    }
+
     fun switchTo(profile: UserProfile) {
         when {
             profile.id == active?.id -> onBack?.invoke()
+            promptForMissingPin(profile, thenSignIn = true) -> Unit
             profile.hasPin -> signingInto = profile
             else -> scope.launch {
                 val result = withContext(Dispatchers.Default) { manager.signIn(profile.id, null) }
@@ -81,6 +91,7 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null, onOpenSettings: (() -> Uni
     }
 
     fun edit(profile: UserProfile) {
+        if (promptForMissingPin(profile, thenSignIn = false)) return
         authPrompt.request(manager.requirementToManage(profile), profile.id, "Edit ${profile.name}") { cred ->
             editing = EditorTarget(profile, cred)
         }
@@ -144,7 +155,51 @@ fun ProfileSelectScreen(onBack: (() -> Unit)? = null, onOpenSettings: (() -> Uni
             onDismiss = { signingInto = null },
         )
     }
+
+    // After a restore from backup: PINs aren't backed up, so the profile gets a new one.
+    newPinFor?.let { pending ->
+        CreatePinDialog(
+            title = "Set a new PIN for ${pending.profile.name}",
+            message = "PINs aren't included in backups, so this profile needs a new one.",
+            save = { pin -> manager.resetLostPin(pending.profile.id, pin).errorText() },
+            onSaved = { pin ->
+                newPinFor = null
+                if (pending.thenSignIn) {
+                    scope.launch {
+                        val result = withContext(Dispatchers.Default) { manager.signIn(pending.profile.id, pin) }
+                        notice = result.errorText()
+                    }
+                } else {
+                    notice = "New PIN set for ${pending.profile.name}."
+                }
+            },
+            onDismiss = { newPinFor = null },
+        )
+    }
+
+    // Kids profiles can't be left without a parent PIN, so one must exist before they're used.
+    parentPinFor?.let { pending ->
+        CreatePinDialog(
+            title = "Set a parent PIN",
+            message = "${pending.profile.name} is a kids profile. A parent PIN is needed to leave it or change it. PINs aren't included in backups.",
+            save = { pin -> manager.setParentPin(pin, null).errorText() },
+            onSaved = {
+                parentPinFor = null
+                if (pending.thenSignIn) {
+                    scope.launch {
+                        val result = withContext(Dispatchers.Default) { manager.signIn(pending.profile.id, null) }
+                        notice = result.errorText()
+                    }
+                } else {
+                    notice = "Parent PIN set."
+                }
+            },
+            onDismiss = { parentPinFor = null },
+        )
+    }
 }
+
+private data class MissingPin(val profile: UserProfile, val thenSignIn: Boolean)
 
 @Composable
 private fun SettingsButton(onClick: () -> Unit) {

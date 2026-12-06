@@ -53,9 +53,15 @@ object DesktopDataStore {
     @PublishedApi internal val mapper: ObjectMapper = JsonKeyStore.mapper
 
     /** Keys shared by every profile; everything else belongs to the signed-in profile. */
-    val GLOBAL_KEYS = setOf("auto_update_plugins", "extensions_scoped_v1")
+    val GLOBAL_KEYS: Set<String> = DataStoreKeys.GLOBAL
 
     private val globalStore = JsonKeyStore(File(PlatformPaths.dataDir, "datastore.json"))
+
+    /**
+     * Re-reads the global file. A restore rewrites it on disk, and the copy already in memory
+     * would otherwise overwrite the restored file on the next save.
+     */
+    fun reloadGlobalFromDisk() = globalStore.reload()
 
     @Volatile private var profileStore = JsonKeyStore(null)
 

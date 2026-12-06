@@ -14,7 +14,12 @@ import com.lagradost.cloudstream3.desktop.ui.DesktopWindowController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.lagradost.cloudstream3.desktop.backup.Backups
+import com.lagradost.cloudstream3.desktop.ui.backup.RestorePromptScreen
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -105,20 +110,11 @@ fun main() {
     // ── 4. Built-in meta-providers ─────────────────────────────────────
     registerBuiltInProviders()
 
-    // ── 5. Profiles: migrate legacy data, then activate. Activation loads that profile's plugins ──
-    Profiles.initialize()
-
-    // ── 6. Background auto-updater ─────────────────────────────────────
-    if (com.lagradost.cloudstream3.desktop.storage.DesktopSettings.autoUpdatePlugins()) {
-        GlobalScope.launch(Dispatchers.IO) {
-            try {
-                DesktopRepositoryManager.syncAll()
-            } catch (e: Exception) {
-                println("Startup sync failed: ${e.message}")
-                e.printStackTrace()
-            }
-        }
-    }
+    // ── 5. Fresh install with a backup in ~/enzone/backup? Ask before anything is created ──
+    // Profiles.initialize() would make a blank "Main" profile, after which a restore would be refused,
+    // so with an offer pending the rest of startup waits for the user's choice in the window.
+    val restoreOffer = Backups.restoreOffer()
+    if (restoreOffer == null) completeStartup()
 
     application {
         val screenSize = java.awt.Toolkit.getDefaultToolkit().screenSize
@@ -148,15 +144,57 @@ fun main() {
         ) {
             DesktopWindowController.attachWindow(window)
             ApplySeamlessWindowChrome(window)
+            var ready by remember { mutableStateOf(restoreOffer == null) }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black)
             ) {
-                CloudstreamApp()
+                if (ready) {
+                    CloudstreamApp()
+                } else if (restoreOffer != null) {
+                    RestorePromptScreen(restoreOffer) {
+                        completeStartup()
+                        ready = true
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * Everything that needs the user's data in place: profiles (activating one loads its plugins),
+ * the plugin updater, re-downloading plugins a restore left missing, and the backup schedule.
+ * Runs once, either straight away or after the user answers the restore prompt.
+ */
+internal fun completeStartup() {
+    // ── Profiles: migrate legacy data, then activate. Activation loads that profile's plugins ──
+    Profiles.initialize()
+
+    // ── Background auto-updater ────────────────────────────────────────
+    if (com.lagradost.cloudstream3.desktop.storage.DesktopSettings.autoUpdatePlugins()) {
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                DesktopRepositoryManager.syncAll()
+            } catch (e: Exception) {
+                println("Startup sync failed: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
+    // Enabled plugins whose files are missing (after a restore) are downloaded again. A no-op otherwise.
+    GlobalScope.launch(Dispatchers.IO) {
+        try {
+            DesktopRepositoryManager.reinstallMissingPlugins()
+        } catch (e: Exception) {
+            DesktopDebugLog.warn("boot", "plugin reinstall failed: ${e.message}")
+        }
+    }
+
+    // Only now: backups must capture migrated, settled data and never a half-started install.
+    Backups.start()
 }
 
 /**

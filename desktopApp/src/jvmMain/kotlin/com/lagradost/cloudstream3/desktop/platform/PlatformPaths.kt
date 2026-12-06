@@ -65,4 +65,14 @@ object PlatformPaths {
     val logsDir: File by lazy {
         File(appDataDir, "logs").also { it.mkdirs() }
     }
+
+    /**
+     * Where automatic backups go: `~/enzone/backup`, on macOS `/Users/<user>/enzone/backup`.
+     * Deliberately outside the app data folder, which is not touched by dragging the app to the
+     * Trash but is easy to wipe with a clean-up tool. Not created here; the backup service
+     * creates it with owner-only permissions.
+     */
+    val backupDir: File by lazy {
+        File(System.getProperty("user.home"), "enzone/backup")
+    }
 }

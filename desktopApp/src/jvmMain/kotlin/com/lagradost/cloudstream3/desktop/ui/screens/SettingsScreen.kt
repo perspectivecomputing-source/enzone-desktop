@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.APIHolder
+import com.lagradost.cloudstream3.desktop.AppInfo
+import com.lagradost.cloudstream3.desktop.backup.BackupResult
+import com.lagradost.cloudstream3.desktop.backup.Backups
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement
 import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
@@ -33,6 +36,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.awt.FileDialog
 import java.awt.Frame
 
@@ -339,9 +343,11 @@ fun ComposeSettingsScreen(navController: NavController) {
             }
         }
 
+        AutomaticBackupCard(onMessage = ::flash)
+
         SettingsCard(title = "About") {
             SettingsRow("App", "Enzone")
-            SettingsRow("Version", "1.0.4")
+            SettingsRow("Version", AppInfo.VERSION)
             SettingsRow("Runtime", "Compose Desktop · JDK ${System.getProperty("java.version")}")
             SettingsRow("Providers loaded", APIHolder.allProviders.count { it.isRealProvider() }.toString())
         }
@@ -351,6 +357,81 @@ fun ComposeSettingsScreen(navController: NavController) {
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun AutomaticBackupCard(onMessage: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val status by Backups.status.collectAsState()
+    val problem by Backups.problem.collectAsState()
+    var enabled by remember { mutableStateOf(DesktopSettings.autoBackup()) }
+    var running by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Backups.refreshStatus() } }
+
+    val stampFormat = remember {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    }
+    fun stamp(millis: Long) = stampFormat.format(Instant.ofEpochMilli(millis))
+
+    SettingsCard(title = "Automatic backup") {
+        Text(
+            "Profiles, library, Plan to Watch, watch history and settings are saved to a folder outside the app. " +
+                "If you reinstall Enzone, you're offered them back. PINs are not backed up.",
+            color = Color(0xFF9CA3AF),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        SettingsToggle(
+            title = "Back up automatically (every 12 hours)",
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                DesktopSettings.setAutoBackup(it)
+            },
+        )
+        SettingsRow("Folder", Backups.folder.absolutePath)
+        SettingsRow(
+            "Last backup",
+            status?.lastBackupAt?.let(::stamp) ?: "No backup yet",
+        )
+        status?.lastCheckedAt?.let { SettingsRow("Last checked", stamp(it)) }
+        problem?.let { Text("Last backup failed: $it", color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodySmall) }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    scope.launch {
+                        running = true
+                        val result = Backups.backUpNow()
+                        onMessage(
+                            when (result) {
+                                is BackupResult.Created -> "Backup saved."
+                                is BackupResult.Unchanged -> "Already up to date. Nothing changed since the last backup."
+                                is BackupResult.Failed -> "Backup failed: ${result.message}"
+                                BackupResult.NothingToBackUp -> "Nothing to back up yet."
+                                else -> "Backup checked."
+                            }
+                        )
+                        running = false
+                    }
+                },
+                enabled = !running,
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+            ) { Text(if (running) "Backing up…" else "Back up now", color = Color.Black) }
+
+            OutlinedButton(
+                onClick = {
+                    if (Backups.folder.exists()) DesktopDataStore.revealInFinder(Backups.folder)
+                    else onMessage("No backups yet.")
+                },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            ) { Text("Show in Finder", color = Color.White) }
+        }
     }
 }
 
