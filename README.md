@@ -175,6 +175,31 @@ There is no SwiftUI target. The Mac UI is **Compose Desktop** (Kotlin).
 
 ---
 
+## Disclaimer and legal notice
+
+**1. Nature of the project.** Enzone Desktop is a non-commercial hobby project, written for fun and learning. It is provided free of charge by its author (the "Author"). It is not affiliated with, endorsed by, or sponsored by the CloudStream project, the Enzone Android project, or any third-party extension, repository, or content provider.
+
+**2. No content.** The application does not include, host, store, index, cache, or distribute any audio, video, subtitles, or other copyrighted content. It ships with no video sources. Any content a user accesses comes from third-party extensions and repositories that the user chooses to add. The Author does not operate those services, does not control them, and does not review them.
+
+**3. No warranty.** This software is provided "as is". Sections 15 and 16 of the GNU General Public License version 3 apply in full. They disclaim all warranties and limit the liability of the copyright holders and other parties to the extent permitted by applicable law.
+
+**4. Limitation of liability.** To the maximum extent permitted by applicable law, the Author is not liable for any claim, loss, or damage arising from the use of, or inability to use, this software. This includes any loss of data, device damage, third-party claims, and any content accessed through an extension. Nothing in this notice excludes liability that cannot lawfully be excluded, such as liability for fraud, or for death or personal injury caused by negligence.
+
+**5. User responsibility.** You are solely responsible for:
+
+- complying with the laws that apply to you, including copyright law and any access restriction that applies in your location;
+- deciding which extensions and repositories to install, and checking their source before you do;
+- any content you access, store, or share using this software;
+- the security of your device and data, and the consequences of running third-party extension code with the access the app has.
+
+**6. No endorsement of unlawful use.** The Author does not endorse, support, or assist the use of this software to infringe copyright, to access content without authorization, or for any other unlawful purpose. This is a statement of the Author's position. It does not add conditions to the license, which applies on its own terms.
+
+**7. Rights holders.** This software contains no copyrighted third-party content. If you believe this software infringes your rights, open an issue on this repository and describe the problem. Complaints about third-party extensions or content should be directed to the host of the repository or service in question.
+
+**8. Precedence.** This notice explains the Author's position and does not modify the GNU General Public License version 3 that governs this software. If anything in this notice conflicts with that license, the license prevails.
+
+---
+
 ## License
 
 See [LICENSE](LICENSE). This project shares Enzone’s lineage and retains the original license terms.
