@@ -233,3 +233,6 @@ fabric.properties
 desktopApp/build/
 
 # End of https://www.toptal.com/developers/gitignore/api/kotlin,java,android,androidstudio,visualstudiocode
+
+# Design concept comps (local only, not part of the app)
+/concepts/
