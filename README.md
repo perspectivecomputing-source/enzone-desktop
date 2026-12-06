@@ -175,6 +175,19 @@ There is no SwiftUI target. The Mac UI is **Compose Desktop** (Kotlin).
 
 ---
 
+## Disclaimer
+
+Enzone Desktop is a hobby project, built for fun and learning. It is not a commercial product and comes with no warranty or support.
+
+- It does not include any video sources, and it does not host or distribute any content. Extensions and repositories are third-party and are not controlled or reviewed by the author.
+- Use it only for lawful purposes, and only with content you have the right to access, in line with the laws where you live.
+- Do not use it for illegal activity, to access content you are not entitled to, or to harm anyone.
+- You use the app, and any extensions you install, entirely at your own risk. The author is not responsible for how it is used, for any content you access, or for any damage, loss, or legal consequence that results.
+
+If you are not comfortable with these terms, please do not use the software.
+
+---
+
 ## License
 
 See [LICENSE](LICENSE). This project shares Enzone’s lineage and retains the original license terms.
