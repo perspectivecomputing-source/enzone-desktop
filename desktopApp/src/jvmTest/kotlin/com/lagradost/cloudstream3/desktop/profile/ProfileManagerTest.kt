@@ -177,6 +177,47 @@ class ProfileManagerTest {
     }
 
     @Test
+    fun touchIdSignsInWithoutCheckingThePin() {
+        val manager = newManager().apply { initialize() }
+        val private = manager.create("Private", pin = "4321")
+        val gate = FakeTouchId(TouchIdOutcome.Success)
+
+        val unlocked = manager.signInWithTouchId(private.id, gate)
+        assertIs<TouchIdUnlock.SignedIn>(unlocked)
+        assertEquals(private.id, manager.active.value?.id)
+        assertEquals(1, gate.calls)
+    }
+
+    @Test
+    fun declinedTouchIdDoesNotSignInOrBurnPinAttempts() {
+        val manager = newManager().apply { initialize() }
+        val private = manager.create("Private", pin = "4321")
+
+        assertIs<TouchIdUnlock.ChoosePin>(manager.signInWithTouchId(private.id, FakeTouchId(TouchIdOutcome.UsePin)))
+        repeat(6) {
+            assertIs<TouchIdUnlock.Failed>(
+                manager.signInWithTouchId(private.id, FakeTouchId(TouchIdOutcome.Failed("no match")))
+            )
+        }
+        assertEquals("Main", manager.active.value?.name)
+        assertIs<ProfileOpResult.Done>(manager.signIn(private.id, "4321"))
+    }
+
+    @Test
+    fun touchIdCannotLeaveAKidsProfile() {
+        val manager = newManager().apply { initialize() }
+        manager.setParentPin("9999", null)
+        val kid = manager.create("Kid", ProfileType.KIDS, parent = "9999")
+        val main = manager.active.value!!
+        manager.signIn(kid.id, null)
+        val gate = FakeTouchId(TouchIdOutcome.Success)
+
+        assertIs<TouchIdUnlock.Blocked>(manager.signInWithTouchId(main.id, gate))
+        assertEquals(0, gate.calls, "Touch ID is not a parent PIN")
+        assertEquals(kid.id, manager.active.value?.id)
+    }
+
+    @Test
     fun duplicateAndBlankNamesAreRejected() {
         val manager = newManager().apply { initialize() }
         assertIs<ProfileOpResult.Invalid>(manager.createProfile(ProfileDraft("  "), null, null))

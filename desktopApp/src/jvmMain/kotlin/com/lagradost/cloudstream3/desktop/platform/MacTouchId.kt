@@ -38,9 +38,15 @@ object MacTouchId : TouchIdGate {
 
     private fun run(args: List<String>, timeoutSeconds: Long): Pair<Int, String> {
         val binary = helperBinary() ?: return UNAVAILABLE to "Touch ID isn't available"
+        if (cancelled.get() && args.firstOrNull() == "prompt") return CANCELLED to ""
         return try {
             val process = ProcessBuilder(listOf(binary.absolutePath) + args).start()
+            if (cancelled.get() && args.firstOrNull() == "prompt") {
+                process.destroyForcibly()
+                return CANCELLED to ""
+            }
             running.set(process)
+            if (cancelled.get() && args.firstOrNull() == "prompt") process.destroyForcibly()
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
