@@ -111,10 +111,22 @@ Older versions are listed under [Releases](https://github.com/perspectivecomputi
 Enzone asks macOS for no privacy permissions. It does not read Desktop, Documents, Downloads, Pictures (Photos), or any other personal folder.
 
 - **App data:** stored in `~/Library/Application Support/Enzone` (bookmarks, history, settings, installed extensions). macOS does not gate this folder.
-- **Backup:** Export and Import use the standard macOS save and open panels. Enzone only receives the file you pick.
+- **Backup:** Export and Import use the standard macOS save and open panels. Enzone only receives the file you pick. Automatic backups go to `~/enzone/backup`, which macOS does not gate either (see [Backup and restore](#backup-and-restore)).
 - **Network:** needed to load streams and extension repositories. No permission prompt is involved.
 
 Community `.cs3` extensions run inside Enzone with the same access as the app, so only install extensions you trust.
+
+## Backup and restore
+
+Enzone backs up your data automatically to `~/enzone/backup` (on macOS, `/Users/<you>/enzone/backup`). That folder is outside the app, so deleting Enzone does not remove it.
+
+- **What is saved:** profiles, library and Plan to Watch, watch history, settings, and your repository and plugin lists.
+- **When:** at launch and then every hour while Enzone is open, but only if the newest backup is at least 12 hours old and something changed. The newest 14 are kept. Each backup is checksummed, and the folder is readable only by your macOS account.
+- **Reinstalling:** if Enzone starts with no data and finds a backup, it asks **Restore** or **Start fresh**. Restore never overwrites existing data. Starting fresh leaves the backup where it is.
+- **PINs are not backed up.** After a restore, a PIN-protected profile asks you to set a new PIN, and kids profiles ask for a new parent PIN.
+- **Plugins** are not copied. The list is, and Enzone downloads them again after a restore, so it needs a network connection for that.
+
+Turn it off, check the last backup, or run one on demand under **Settings → Automatic backup**.
 
 ---
 
