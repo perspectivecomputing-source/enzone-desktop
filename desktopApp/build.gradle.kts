@@ -44,6 +44,9 @@ kotlin {
             implementation("net.java.dev.jna:jna:5.14.0")
             implementation("net.java.dev.jna:jna-platform:5.14.0")
         }
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
     }
 }
 
@@ -65,7 +68,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Enzone"
-            packageVersion = "1.0.1"
+            packageVersion = "1.0.2"
             description = "Enzone — extension-based media player for macOS"
             vendor = "Enzone"
             copyright = "GPL-3.0"

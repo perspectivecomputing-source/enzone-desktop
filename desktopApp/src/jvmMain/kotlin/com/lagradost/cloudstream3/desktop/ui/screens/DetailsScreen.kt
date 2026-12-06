@@ -36,6 +36,7 @@ import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.desktop.storage.DesktopBookmark
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.player.PlayerLinkHandler
+import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
 import com.lagradost.cloudstream3.desktop.storage.LibraryStatus
 import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import com.lagradost.cloudstream3.desktop.ui.components.PillTabs
@@ -105,6 +106,20 @@ fun ComposeDetailsScreen(navController: NavController, provider: MainAPI, url: S
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color.White)
+            }
+        } else if (response != null && !(ContentPolicy.allowsProvider(provider.name) && ContentPolicy.allowsRating(response!!.contentRating) && ContentPolicy.allowsType(response!!.type))) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Not available in the kids profile.",
+                        color = Color(0xFFB3B3B3),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { navController.goBack() }) {
+                        Text("Go Back", color = Color.White)
+                    }
+                }
             }
         } else if (response != null) {
             val data = response!!

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile switcher concepts — Enzone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070709;
+      --ink: #f4f4f6;
+      --muted: #9a9aa3;
+      --dim: #5c5c66;
+      --line: #26262e;
+      --card: #141414;
+      --elev: #1c1c1e;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .top { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; padding: 1rem 1.35rem 0.35rem; }
+    .top a { color: var(--muted); text-decoration: none; font-size: 0.85rem; }
+    .top a:hover { color: var(--ink); }
+    .badge { font-weight: 700; letter-spacing: -0.02em; font-size: 0.95rem; }
+    .lead { margin: 0 1.35rem 1.25rem; color: var(--muted); font-size: 0.9rem; max-width: 46rem; line-height: 1.5; }
+    .switcher { position: sticky; top: 0; z-index: 50; display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; padding: 0.65rem 1rem 0.85rem; background: linear-gradient(to bottom, rgba(7,7,9,0.96), rgba(7,7,9,0.85)); backdrop-filter: blur(10px); }
+    .switcher button { appearance: none; border: 1px solid var(--line); background: #121218; color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.45rem 0.7rem; border-radius: 999px; cursor: pointer; }
+    .switcher button:hover { color: var(--ink); border-color: #3a3a44; }
+    .switcher button.is-on { background: #f2f2f4; color: #0a0a0c; border-color: #f2f2f4; }
+    .panel { display: none; padding: 0 1.35rem 3.5rem; }
+    .panel.is-on { display: block; }
+    .meta { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: baseline; margin-bottom: 0.85rem; }
+    .meta h2 { margin: 0; font-size: 1.2rem; letter-spacing: -0.03em; font-weight: 650; }
+    .meta p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.45; max-width: 40rem; }
+    .tag { font-size: 0.68rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+    .tag.rec { color: #7ee2a8; }
+    .notes { max-width: 60rem; margin-top: 0.9rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+    .notes b { color: var(--ink); font-weight: 600; }
+    .notes ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+
+    /* ── Mock window ─────────────────────────────── */
+    .win { position: relative; max-width: 60rem; height: 34rem; border-radius: 14px; border: 1px solid var(--line); background: #000; overflow: hidden; display: flex; }
+    .lights { position: absolute; top: 12px; left: 14px; display: flex; gap: 7px; z-index: 30; }
+    .lights i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+    .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+    .dockwrap { width: 76px; display: flex; align-items: center; justify-content: center; position: relative; z-index: 20; }
+    .dock { width: 52px; border-radius: 26px; background: rgba(28,28,30,0.9); padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .dock .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #8e8e93; }
+    .dock .ic svg { width: 18px; height: 18px; }
+    .dock .ic.on { background: rgba(255,255,255,0.16); }
+    .dock .ic .av { width: 24px; height: 24px; }
+    .content { flex: 1; position: relative; overflow: hidden; }
+
+    .av { border-radius: 50%; background-size: cover; background-position: center; flex: none; position: relative; }
+    .muted { color: var(--muted); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0.5rem 1rem; font: inherit; font-size: 0.8rem; font-weight: 600; border: 0; cursor: pointer; background: var(--elev); color: var(--muted); }
+    .pill:hover { color: var(--ink); }
+    .pill.primary { background: #fff; color: #000; }
+    .pill.ghost { background: transparent; border: 1px solid var(--line); }
+    .chip { display: inline-block; font-size: 0.66rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: #232328; color: var(--muted); }
+    .chip.kids { background: #2b2414; color: #ffcf6b; }
+    .lock { width: 11px; height: 11px; vertical-align: -1px; opacity: 0.75; }
+
+    .toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; background: #fff; color: #000; font-size: 0.8rem; font-weight: 600; padding: 0.5rem 0.9rem; border-radius: 999px; transition: all 0.25s; pointer-events: none; z-index: 40; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* fake home behind overlays */
+    .fakehome { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.1), #000 75%), radial-gradient(ellipse 80% 60% at 60% 20%, #283246, #0b0d12 70%); }
+    .fakehome .hero { position: absolute; left: 36px; bottom: 150px; }
+    .fakehome .hero h3 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -0.03em; }
+    .fakehome .row { position: absolute; left: 36px; right: 0; bottom: 30px; display: flex; gap: 10px; }
+    .fakehome .row i { width: 120px; height: 90px; border-radius: 10px; background: #15181f; display: block; }
+
+    /* ── Gallery (A, E) ─────────────────────────── */
+    .gallery { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+    .gallery h3 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; }
+    .tiles { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; transition: all 0.3s; }
+    .tile { width: 116px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; transition: opacity 0.25s, transform 0.25s; }
+    .tile .av { width: 104px; height: 104px; transition: transform 0.18s, box-shadow 0.18s; }
+    .tile:hover .av { transform: scale(1.05); }
+    .tile.current .av { box-shadow: 0 0 0 3px #000, 0 0 0 5px #fff; }
+    .tile .name { font-size: 0.9rem; display: flex; align-items: center; gap: 5px; }
+    .tile .sub { font-size: 0.68rem; color: var(--muted); margin-top: -4px; min-height: 0.9rem; }
+    .tile .edit { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; opacity: 0; transform: scale(0.8); transition: all 0.15s; border: 3px solid #000; }
+    .tile .edit svg { width: 13px; height: 13px; }
+    .tile:hover .edit { opacity: 1; transform: scale(1); }
+    .tile.add .av { background: var(--elev); display: grid; place-items: center; color: var(--muted); font-size: 2.2rem; font-weight: 300; }
+    .gfoot { display: flex; gap: 10px; align-items: center; }
+    .kbd { font-size: 0.72rem; color: var(--dim); }
+    .kbd b { border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: var(--muted); font-weight: 600; }
+
+    /* modal PIN (A) */
+    .scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 25; }
+    .scrim.show { display: flex; }
+    .dialog { width: 320px; background: var(--card); border-radius: 22px; padding: 22px; }
+    .dialog h4 { margin: 0 0 12px; font-weight: 600; }
+    .field { border: 1px solid #333; border-radius: 6px; padding: 12px; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.3em; }
+    .dialog .acts { display: flex; justify-content: flex-end; gap: 14px; margin-top: 16px; font-size: 0.85rem; }
+
+    /* inline PIN (E, B) */
+    .pinwrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .dots { display: flex; gap: 12px; }
+    .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #555; display: block; transition: all 0.12s; }
+    .dots i.f { background: #fff; border-color: #fff; }
+    .shake { animation: shake 0.35s; }
+    @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+    .pinmsg { font-size: 0.78rem; color: var(--muted); min-height: 1rem; }
+    .pinmsg.err { color: var(--danger); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 52px); gap: 8px; }
+    .keypad button { height: 40px; border-radius: 12px; border: 0; background: var(--elev); color: var(--ink); font: inherit; font-size: 1rem; cursor: pointer; }
+    .keypad button:hover { background: #2a2a2e; }
+    .tiles.focus .tile:not(.sel) { opacity: 0; transform: scale(0.85); pointer-events: none; width: 0; margin: 0 -13px; overflow: hidden; }
+
+    /* ── B Dock popover ─────────────────────────── */
+    .pop { position: absolute; left: 10px; bottom: 140px; width: 300px; background: rgba(24,24,27,0.97); border: 1px solid #2c2c31; border-radius: 18px; padding: 8px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); z-index: 25; transform-origin: left bottom; transition: transform 0.18s, opacity 0.18s; }
+    .pop.hide { opacity: 0; transform: scale(0.94); pointer-events: none; }
+    .pop .hd { padding: 8px 10px 6px; font-size: 0.7rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 650; }
+    .prow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; cursor: pointer; }
+    .prow:hover { background: #26262b; }
+    .prow .av { width: 34px; height: 34px; }
+    .prow .nm { flex: 1; font-size: 0.88rem; }
+    .prow .nm small { display: block; color: var(--muted); font-size: 0.7rem; }
+    .prow .chk { color: #fff; width: 16px; }
+    .prow .pen { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); opacity: 0; }
+    .prow:hover .pen { opacity: 1; }
+    .prow .pen:hover { background: #33333a; color: #fff; }
+    .prow .pen svg, .prow .chk svg { width: 14px; height: 14px; }
+    .pinrow { padding: 4px 10px 12px 54px; display: none; }
+    .pinrow.show { display: block; }
+    .pinrow .dots i { width: 11px; height: 11px; }
+    .pop hr { border: 0; border-top: 1px solid #2c2c31; margin: 6px 4px; }
+    .pop .act { padding: 9px 10px; font-size: 0.84rem; color: var(--muted); border-radius: 10px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+    .pop .act:hover { background: #26262b; color: #fff; }
+
+    /* ── C Split ────────────────────────────────── */
+    .split { position: absolute; inset: 0; display: flex; padding: 40px 28px 24px 8px; gap: 22px; }
+    .slist { width: 230px; display: flex; flex-direction: column; gap: 4px; }
+    .slist h4 { margin: 0 0 10px 10px; font-size: 1.15rem; font-weight: 600; }
+    .sitem { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 14px; cursor: pointer; }
+    .sitem:hover { background: #111114; }
+    .sitem.sel { background: var(--elev); }
+    .sitem .av { width: 40px; height: 40px; }
+    .sitem .nm { font-size: 0.9rem; flex: 1; }
+    .sitem .nm small { display: block; font-size: 0.7rem; color: var(--muted); }
+    .sitem .cur { width: 7px; height: 7px; border-radius: 50%; background: #7ee2a8; }
+    .sadd { margin-top: 6px; color: var(--muted); }
+    .sadd .av { background: var(--elev); display: grid; place-items: center; font-size: 1.3rem; }
+    .sdetail { flex: 1; background: var(--card); border-radius: 22px; padding: 30px; display: flex; flex-direction: column; gap: 18px; }
+    .sdetail .head { display: flex; gap: 20px; align-items: center; }
+    .sdetail .head .av { width: 112px; height: 112px; }
+    .sdetail h3 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -0.02em; font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat { background: #0d0d0f; border-radius: 14px; padding: 12px 14px; }
+    .stat b { display: block; font-size: 1.05rem; }
+    .stat span { font-size: 0.72rem; color: var(--muted); }
+    .sdetail .acts { display: flex; gap: 10px; margin-top: auto; }
+    .sdetail .note { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── D Cards ────────────────────────────────── */
+    .cards { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 30px 0 6px; gap: 22px; }
+    .cards h3 { margin: 0; font-size: 1.4rem; font-weight: 600; }
+    .crow { display: flex; gap: 14px; }
+    .pcard { position: relative; flex: 1; height: 300px; border-radius: 22px; overflow: hidden; background: var(--card); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+    .pcard:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0,0,0,0.6); }
+    .pcard .bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(26px) saturate(1.2); opacity: 0.55; }
+    .pcard .in { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 26px 14px 16px; gap: 8px; background: linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.75)); }
+    .pcard .av { width: 92px; height: 92px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+    .pcard .nm { font-size: 1rem; font-weight: 600; margin-top: 4px; display: flex; gap: 5px; align-items: center; }
+    .pcard .cont { margin-top: auto; width: 100%; background: rgba(0,0,0,0.45); border-radius: 12px; padding: 9px 11px; font-size: 0.72rem; color: var(--muted); }
+    .pcard .cont b { display: block; color: var(--ink); font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pcard .cont .bar { height: 3px; border-radius: 3px; background: #333; margin-top: 7px; overflow: hidden; }
+    .pcard .cont .bar i { display: block; height: 100%; background: #fff; }
+    .pcard .cur { position: absolute; top: 12px; left: 12px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; background: #fff; color: #000; padding: 3px 8px; border-radius: 999px; }
+    .pcard .pen { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.5); display: grid; place-items: center; opacity: 0; transition: opacity 0.15s; }
+    .pcard:hover .pen { opacity: 1; }
+    .pcard .pen svg { width: 13px; height: 13px; }
+    .pcard.add { display: grid; place-items: center; color: var(--muted); flex: 0.6; border: 1px dashed #2c2c31; background: transparent; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <span class="badge">Profile switcher concepts</span>
+    <a href="index.html">← all concepts</a>
+  </div>
+  <p class="lead">
+    Clicking the profile avatar in the dock opens the switcher directly; the in-between "Personal · Switch profile / Edit profile"
+    page goes away. Each option lets you switch <em>and</em> edit from one place. Demo PIN for locked profiles: <b>1234</b>.
+    Hover avatars to reveal edit, click profiles to try switching.
+  </p>
+
+  <nav class="switcher" aria-label="Concept switcher">
+    <button type="button" data-id="A" class="is-on">A · Gallery + hover edit</button>
+    <button type="button" data-id="B">B · Dock popover</button>
+    <button type="button" data-id="C">C · Split manager</button>
+    <button type="button" data-id="D">D · Rich cards</button>
+    <button type="button" data-id="E">E · Gallery + inline PIN</button>
+  </nav>
+
+  <!-- A -->
+  <section class="panel is-on" data-panel="A">
+    <div class="meta">
+      <span class="tag">Concept A</span>
+      <h2>Gallery + hover edit</h2>
+      <p>Today's "Who's watching?" screen, minus the separate Manage mode. The current profile has a ring; hovering any avatar shows a pencil. PIN is a dialog, as now.</p>
+    </div>
+    <div class="win" id="winA"></div>
+    <div class="notes">
+      <div><b>Good</b><ul><li>Smallest change from what ships today.</li><li>One screen for switch, edit and add; no mode toggle.</li></ul></div>
+      <div><b>Trade-offs</b><ul><li>Hover-only edit is invisible until you mouse over.</li><li>PIN dialog breaks the flow a little.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="panel" data-panel="B">
+    <div class="meta">
+      <span class="tag">Concept B</span>
+      <h2>Dock popover</h2>
+      <p>The dock avatar opens a compact menu over whatever you're watching. Switch with one click, PIN typed inline in the row, pencil per row. Click the dock avatar to toggle.</p>
+    </div>
+    <div class="win" id="winB"></div>
+    <div class="notes">
+      <div><b>Good</b><ul><li>Fastest: never leaves the current screen.</li><li>Feels native to macOS (like the account menu in Music/App Store).</li></ul></div>
+      <div><b>Trade-offs</b><ul><li>Small avatars; less of a "household" feel.</li><li>Still needs the full-screen gallery at launch, so two designs to maintain.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="panel" data-panel="C">
+    <div class="meta">
+      <span class="tag">Concept C</span>
+      <h2>Split manager</h2>
+      <p>List of profiles on the left, details on the right: avatar, type, PIN status, library and history counts, with Switch / Edit / PIN actions in plain sight.</p>
+    </div>
+    <div class="win" id="winC"></div>
+    <div class="notes">
+      <div><b>Good</b><ul><li>Every action is visible, nothing hidden behind hover.</li><li>Scales to many profiles; room for kids restrictions summary.</li></ul></div>
+      <div><b>Trade-offs</b><ul><li>Feels like settings, not a cinematic "who's watching".</li><li>Two clicks to switch (select, then Switch).</li></ul></div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="panel" data-panel="D">
+    <div class="meta">
+      <span class="tag">Concept D</span>
+      <h2>Rich cards</h2>
+      <p>Each profile is a tall card tinted by its avatar, showing what it was last watching with progress. Clicking a card switches; pencil appears on hover.</p>
+    </div>
+    <div class="win" id="winD"></div>
+    <div class="notes">
+      <div><b>Good</b><ul><li>Most visual; helps people recognise "their" profile instantly.</li><li>"Continue watching" makes switching purposeful.</li></ul></div>
+      <div><b>Trade-offs</b><ul><li>Shows another profile's last title to anyone at the screen; PIN profiles should hide it (shown here).</li><li>Gets cramped past ~5 profiles.</li></ul></div>
+    </div>
+  </section>
+
+  <!-- E -->
+  <section class="panel" data-panel="E">
+    <div class="meta">
+      <span class="tag rec">Concept E · recommended</span>
+      <h2>Gallery + inline PIN</h2>
+      <p>A's gallery, but choosing a locked profile slides it to the centre and asks for the PIN right there (type digits or use the keypad), no dialog. Hover pencil for edit, current profile ringed, Esc returns to where you were.</p>
+    </div>
+    <div class="win" id="winE"></div>
+    <div class="notes">
+      <div><b>Good</b><ul><li>One continuous motion from "who's watching" to unlocked.</li><li>Same screen works at launch and from the dock.</li><li>Keypad + keyboard both work; wrong PIN shakes.</li></ul></div>
+      <div><b>Trade-offs</b><ul><li>Slightly more animation work in Compose.</li><li>Edit still discovered by hover (could add a visible "Edit profiles" pill as fallback).</li></ul></div>
+    </div>
+  </section>
+
+  <script>
+    const AV = (i) => `../desktopApp/src/jvmMain/resources/avatars/avatar_${i}.jpg`;
+    const PROFILES = [
+      { id: "personal", name: "Personal", type: "Adult", pin: true, img: 0, last: "Dune: Part Two", prog: 64, lib: 42, hist: 118 },
+      { id: "family", name: "Family", type: "Adult", pin: false, img: 2, last: "The Wild Robot", prog: 30, lib: 18, hist: 51 },
+      { id: "mia", name: "Mia", type: "Kids", pin: false, img: 6, last: "Bluey · S3 E12", prog: 80, lib: 9, hist: 77, rating: "7+" },
+      { id: "guest", name: "Guest", type: "Adult", pin: true, img: 4, last: null, prog: 0, lib: 0, hist: 3 },
+    ];
+    const DEMO_PIN = "1234";
+    let currentId = "personal";
+
+    const ICON = {
+      home: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 21h4l6-11 6 11h4z"/></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>',
+      heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+      dl: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4h2v9l3-3 1.4 1.4L12 16.8 6.6 11.4 8 10l3 3zM5 18h14v2H5z"/></svg>',
+      gear: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>',
+      pen: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg>',
+      lock: '<svg class="lock" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v12h14V9zm-8 0V7a3 3 0 0 1 6 0v2z"/></svg>',
+    };
+
+    const byId = (id) => PROFILES.find((p) => p.id === id);
+    const cur = () => byId(currentId);
+    const avatar = (p, size) => `<div class="av" style="width:${size}px;height:${size}px;background-image:url('${AV(p.img)}')"></div>`;
+
+    function shell(win, content, { dockActive = "profile", onDockProfile } = {}) {
+      win.innerHTML = `
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="dockwrap"><div class="dock">
+          <div class="ic">${ICON.home}</div><div class="ic">${ICON.search}</div><div class="ic">${ICON.heart}</div>
+          <div class="ic">${ICON.dl}</div><div class="ic">${ICON.gear}</div>
+          <div class="ic ${dockActive === "profile" ? "on" : ""}" data-dock-profile style="cursor:pointer">${avatar(cur(), 24)}</div>
+        </div></div>
+        <div class="content">${content}<div class="toast"></div></div>`;
+      if (onDockProfile) win.querySelector("[data-dock-profile]").onclick = onDockProfile;
+    }
+
+    function toast(win, text) {
+      const t = win.querySelector(".toast");
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(t._h);
+      t._h = setTimeout(() => t.classList.remove("show"), 1400);
+    }
+
+    function switchTo(win, p, rerender) {
+      currentId = p.id;
+      rerender();
+      toast(win, `Switched to ${p.name}`);
+    }
+
+    function subLabel(p) {
+      if (p.type === "Kids") return `<span class="chip kids">Kids · ${p.rating}</span>`;
+      if (p.id === currentId) return "Current";
+      return "";
+    }
+
+    /* inline PIN controller shared by B and E */
+    function pinController(root, onOk, onCancel) {
+      let value = "";
+      const dots = root.querySelector(".dots");
+      const msg = root.querySelector(".pinmsg");
+      const paint = () => dots.querySelectorAll("i").forEach((d, i) => d.classList.toggle("f", i < value.length));
+      const press = (k) => {
+        if (k === "back") value = value.slice(0, -1);
+        else if (/^\d$/.test(k) && value.length < 4) value += k;
+        paint();
+        if (value.length === 4) {
+          if (value === DEMO_PIN) { cleanup(); setTimeout(onOk, 150); }
+          else {
+            msg.textContent = "Incorrect PIN. 4 attempts left.";
+            msg.classList.add("err");
+            dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake");
+            value = ""; setTimeout(paint, 300);
+          }
+        }
+      };
+      const onKey = (e) => {
+        if (!root.isConnected) return cleanup();
+        if (e.key === "Escape") { cleanup(); onCancel(); }
+        else if (e.key === "Backspace") press("back");
+        else press(e.key);
+      };
+      const cleanup = () => document.removeEventListener("keydown", onKey);
+      document.addEventListener("keydown", onKey);
+      root.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => press(b.dataset.k)));
+      return cleanup;
+    }
+
+    /* ── A ── */
+    function renderA() {
+      const win = document.getElementById("winA");
+      const tiles = PROFILES.map((p) => `
+        <div class="tile ${p.id === currentId ? "current" : ""}" data-id="${p.id}">
+          <div style="position:relative">${avatar(p, 104)}<div class="edit" data-edit="${p.id}">${ICON.pen}</div></div>
+          <div class="name">${p.pin ? ICON.lock : ""}${p.name}</div><div class="sub">${subLabel(p)}</div>
+        </div>`).join("");
+      shell(win, `
+        <div class="gallery">
+          <h3>Who's watching?</h3>
+          <div class="tiles">${tiles}<div class="tile add"><div class="av">+</div><div class="name muted">Add profile</div><div class="sub"></div></div></div>
+          <div class="gfoot"><button class="pill ghost">Parent controls</button><span class="kbd"><b>esc</b> back to ${cur().name}</span></div>
+        </div>
+        <div class="scrim"><div class="dialog"><h4>Enter PIN for <span data-n></span></h4><div class="field">••••</div>
+          <div class="acts"><span class="muted" data-cancel style="cursor:pointer">Cancel</span><span data-ok style="cursor:pointer">Unlock</span></div></div></div>`);
+      const scrim = win.querySelector(".scrim");
+      win.querySelectorAll(".tile[data-id]").forEach((t) => (t.onclick = (e) => {
+        const p = byId(t.dataset.id);
+        if (e.target.closest("[data-edit]")) return toast(win, `Edit ${p.name}${p.pin ? " (asks PIN first)" : ""}`);
+        if (p.id === currentId) return toast(win, `Back to ${p.name}`);
+        if (!p.pin) return switchTo(win, p, renderA);
+        win.querySelector("[data-n]").textContent = p.name;
+        scrim.classList.add("show");
+        win.querySelector("[data-ok]").onclick = () => switchTo(win, p, renderA);
+      }));
+      win.querySelector("[data-cancel]").onclick = () => scrim.classList.remove("show");
+      win.querySelector(".tile.add").onclick = () => toast(win, "Open Add profile");
+    }
+
+    /* ── B ── */
+    let popOpen = true;
+    function renderB() {
+      const win = document.getElementById("winB");
+      const rows = PROFILES.map((p) => `
+        <div class="prow" data-id="${p.id}">
+          ${avatar(p, 34)}
+          <div class="nm">${p.name} ${p.pin ? ICON.lock : ""}<small>${p.type === "Kids" ? `Kids · ${p.rating}` : p.pin ? "PIN protected" : "Adult"}</small></div>
+          <div class="pen" data-edit title="Edit">${ICON.pen}</div>
+          <div class="chk">${p.id === currentId ? ICON.check : ""}</div>
+        </div>
+        <div class="pinrow" data-pin="${p.id}"><div class="pinwrap" style="align-items:flex-start;gap:6px">
+          <div class="dots"><i></i><i></i><i></i><i></i></div><div class="pinmsg">Type PIN · esc to cancel</div></div></div>`).join("");
+      shell(win, `
+        <div class="fakehome"><div class="hero"><h3>Dune: Part Two</h3><span class="muted">Continue watching · 1h 12m left</span></div><div class="row"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="pop ${popOpen ? "" : "hide"}">
+          <div class="hd">Profiles</div>${rows}<hr/>
+          <div class="act" data-add>＋ Add profile</div>
+          <div class="act" data-parent>${ICON.lock} Parent controls</div>
+        </div>`, { dockActive: popOpen ? "profile" : "", onDockProfile: () => { popOpen = !popOpen; renderB(); } });
+      let cleanup = null;
+      win.querySelectorAll(".prow").forEach((r) => (r.onclick = (e) => {
+        const p = byId(r.dataset.id);
+        if (e.target.closest("[data-edit]")) return toast(win, `Edit ${p.name}`);
+        if (p.id === currentId) { popOpen = false; return renderB(); }
+        if (!p.pin) { popOpen = false; return switchTo(win, p, renderB); }
+        win.querySelectorAll(".pinrow").forEach((x) => x.classList.remove("show"));
+        const row = win.querySelector(`[data-pin="${p.id}"]`);
+        row.classList.add("show");
+        cleanup && cleanup();
+        cleanup = pinController(row, () => { popOpen = false; switchTo(win, p, renderB); }, () => row.classList.remove("show"));
+      }));
+      win.querySelector("[data-add]").onclick = () => toast(win, "Open Add profile");
+      win.querySelector("[data-parent]").onclick = () => toast(win, "Parent PIN → parent controls");
+    }
+
+    /* ── C ── */
+    let selC = "personal";
+    function renderC() {
+      const win = document.getElementById("winC");
+      const p = byId(selC);
+      const list = PROFILES.map((x) => `
+        <div class="sitem ${x.id === selC ? "sel" : ""}" data-id="${x.id}">${avatar(x, 40)}
+          <div class="nm">${x.name}<small>${x.type}${x.pin ? " · PIN" : ""}</small></div>${x.id === currentId ? '<span class="cur" title="Current"></span>' : ""}</div>`).join("");
+      const isCur = p.id === currentId;
+      shell(win, `
+        <div class="split">
+          <div class="slist"><h4>Profiles</h4>${list}<div class="sitem sadd" data-add><div class="av" style="width:40px;height:40px">+</div><div class="nm">Add profile</div></div></div>
+          <div class="sdetail">
+            <div class="head">${avatar(p, 112)}<div><h3>${p.name}</h3>
+              <span class="chip ${p.type === "Kids" ? "kids" : ""}">${p.type}${p.rating ? " · " + p.rating : ""}</span>
+              <span class="chip">${p.pin ? "PIN on" : "No PIN"}</span>${isCur ? ' <span class="chip" style="background:#163223;color:#7ee2a8">Current</span>' : ""}</div></div>
+            <div class="stats">
+              <div class="stat"><b>${p.lib}</b><span>In library</span></div>
+              <div class="stat"><b>${p.hist}</b><span>Watched</span></div>
+              <div class="stat"><b>${p.pin && !isCur ? "Hidden" : p.last ?? "—"}</b><span>Last watched</span></div>
+            </div>
+            ${p.type === "Kids" ? '<div class="note">Kids restrictions: rated 7+ or lower · 3 approved providers · Movies, Cartoons, Anime</div>' : ""}
+            <div class="acts">
+              ${isCur ? '<button class="pill primary" data-back>Keep watching</button>' : `<button class="pill primary" data-switch>Switch to ${p.name}</button>`}
+              <button class="pill" data-edit>Edit</button>
+              <button class="pill" data-pinact>${p.pin ? "Change PIN" : "Add PIN"}</button>
+            </div>
+          </div>
+        </div>`);
+      win.querySelectorAll(".sitem[data-id]").forEach((s) => (s.onclick = () => { selC = s.dataset.id; renderC(); }));
+      win.querySelector("[data-add]").onclick = () => toast(win, "Open Add profile");
+      const sw = win.querySelector("[data-switch]");
+      if (sw) sw.onclick = () => {
+        if (p.pin) return toast(win, `PIN for ${p.name}, then switch`);
+        switchTo(win, p, renderC);
+      };
+      const back = win.querySelector("[data-back]");
+      if (back) back.onclick = () => toast(win, "Back to Home");
+      win.querySelector("[data-edit]").onclick = () => toast(win, `Edit ${p.name}`);
+      win.querySelector("[data-pinact]").onclick = () => toast(win, p.pin ? "Change PIN" : "Add PIN");
+    }
+
+    /* ── D ── */
+    function renderD() {
+      const win = document.getElementById("winD");
+      const cards = PROFILES.map((p) => {
+        const hide = p.pin && p.id !== currentId;
+        const cont = p.last && !hide
+          ? `<div class="cont">Continue<b>${p.last}</b><div class="bar"><i style="width:${p.prog}%"></i></div></div>`
+          : `<div class="cont">${hide ? `${ICON.lock} Locked · activity hidden` : "Nothing watched yet"}</div>`;
+        return `<div class="pcard" data-id="${p.id}"><div class="bg" style="background-image:url('${AV(p.img)}')"></div>
+          ${p.id === currentId ? '<span class="cur">Current</span>' : ""}<div class="pen" data-edit>${ICON.pen}</div>
+          <div class="in">${avatar(p, 92)}<div class="nm">${p.pin ? ICON.lock : ""}${p.name}</div>
+          ${p.type === "Kids" ? `<span class="chip kids">Kids · ${p.rating}</span>` : `<span class="chip">${p.type}</span>`}${cont}</div></div>`;
+      }).join("");
+      shell(win, `<div class="cards"><h3>Who's watching?</h3><div class="crow">${cards}<div class="pcard add" data-add><div style="text-align:center"><div style="font-size:2rem">+</div>Add profile</div></div></div></div>`);
+      win.querySelectorAll(".pcard[data-id]").forEach((c) => (c.onclick = (e) => {
+        const p = byId(c.dataset.id);
+        if (e.target.closest("[data-edit]")) return toast(win, `Edit ${p.name}`);
+        if (p.id === currentId) return toast(win, `Back to ${p.name}`);
+        if (p.pin) return toast(win, `PIN for ${p.name} (inline, as in E)`);
+        switchTo(win, p, renderD);
+      }));
+      win.querySelector("[data-add]").onclick = () => toast(win, "Open Add profile");
+    }
+
+    /* ── E ── */
+    let focusE = null;
+    let cleanupE = null;
+    function renderE() {
+      const win = document.getElementById("winE");
+      cleanupE && cleanupE();
+      const tiles = PROFILES.map((p) => `
+        <div class="tile ${p.id === currentId ? "current" : ""} ${focusE === p.id ? "sel" : ""}" data-id="${p.id}">
+          <div style="position:relative">${avatar(p, 104)}${focusE ? "" : `<div class="edit" data-edit>${ICON.pen}</div>`}</div>
+          <div class="name">${p.pin ? ICON.lock : ""}${p.name}</div><div class="sub">${subLabel(p)}</div>
+        </div>`).join("");
+      const add = focusE ? "" : '<div class="tile add" data-add><div class="av">+</div><div class="name muted">Add profile</div><div class="sub"></div></div>';
+      const pin = focusE ? `
+        <div class="pinwrap">
+          <div class="dots"><i></i><i></i><i></i><i></i></div>
+          <div class="pinmsg">Enter PIN for ${byId(focusE).name}</div>
+          <div class="keypad">${[1,2,3,4,5,6,7,8,9].map((n) => `<button data-k="${n}">${n}</button>`).join("")}
+            <button data-cancel style="font-size:0.75rem;color:var(--muted)">Cancel</button><button data-k="0">0</button><button data-k="back" style="font-size:0.8rem">⌫</button></div>
+        </div>` : `<div class="gfoot"><button class="pill ghost" data-parent>Parent controls</button><span class="kbd"><b>esc</b> back to ${cur().name}</span></div>`;
+      shell(win, `<div class="gallery"><h3>${focusE ? "" : "Who's watching?"}</h3><div class="tiles ${focusE ? "focus" : ""}">${tiles}${add}</div>${pin}</div>`);
+      win.querySelectorAll(".tile[data-id]").forEach((t) => (t.onclick = (e) => {
+        if (focusE) return;
+        const p = byId(t.dataset.id);
+        if (e.target.closest("[data-edit]")) return toast(win, `Edit ${p.name}${p.pin ? " (PIN first, inline)" : ""}`);
+        if (p.id === currentId) return toast(win, `Back to ${p.name}`);
+        if (!p.pin) return switchTo(win, p, renderE);
+        focusE = p.id;
+        renderE();
+      }));
+      if (focusE) {
+        const p = byId(focusE);
+        const cancel = () => { focusE = null; renderE(); };
+        cleanupE = pinController(win.querySelector(".pinwrap"), () => { focusE = null; switchTo(win, p, renderE); }, cancel);
+        win.querySelector("[data-cancel]").onclick = cancel;
+      } else {
+        win.querySelector("[data-add]").onclick = () => toast(win, "Open Add profile");
+        win.querySelector("[data-parent]").onclick = () => toast(win, "Parent PIN → parent controls");
+      }
+    }
+
+    const renders = { A: renderA, B: renderB, C: renderC, D: renderD, E: renderE };
+    document.querySelectorAll(".switcher button").forEach((b) => (b.onclick = () => {
+      document.querySelectorAll(".switcher button").forEach((x) => x.classList.toggle("is-on", x === b));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("is-on", p.dataset.panel === b.dataset.id));
+      renders[b.dataset.id]();
+    }));
+    renderA();
+  </script>
+</body>
+</html>

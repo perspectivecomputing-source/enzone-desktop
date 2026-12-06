@@ -2,7 +2,9 @@ package com.lagradost.cloudstream3.desktop.storage
 
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.ProviderType
+import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
 
 enum class LibraryStatus(val id: String, val label: String) {
     WATCHING("WATCHING", "Watching"),
@@ -48,8 +50,9 @@ object DesktopSettings {
         DesktopDataStore.setKey(PREFERRED_PLAYER, player)
     }
 
+    /** Always false in a kids profile, whatever the stored toggle says. */
     fun nsfwEnabled(): Boolean =
-        DesktopDataStore.getKey<Boolean>(NSFW_ENABLED) ?: false
+        !ContentPolicy.isKidsActive() && (DesktopDataStore.getKey<Boolean>(NSFW_ENABLED) ?: false)
 
     fun setNsfwEnabled(enabled: Boolean) {
         DesktopDataStore.setKey(NSFW_ENABLED, enabled)
@@ -97,8 +100,19 @@ object DesktopSettings {
         return true
     }
 
+    /**
+     * Per-result gate for search results and Home rows. Search results carry no rating,
+     * so this only checks the item type; ratings are checked on the details page.
+     */
+    fun SearchResponse.passesContentFilters(): Boolean {
+        if (!ContentPolicy.allowsType(type)) return false
+        if (type == TvType.NSFW) return nsfwEnabled()
+        return true
+    }
+
     fun MainAPI.matchesFilters(): Boolean {
         if (!isRealProvider()) return false
+        if (!ContentPolicy.allowsProvider(name)) return false
 
         val langs = providerLanguages()
         if (langs.isNotEmpty() && lang !in langs) return false

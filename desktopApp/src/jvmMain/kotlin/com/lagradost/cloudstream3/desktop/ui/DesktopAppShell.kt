@@ -21,6 +21,8 @@ import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowScope
+import com.lagradost.cloudstream3.desktop.profile.Profiles
+import com.lagradost.cloudstream3.desktop.ui.profile.ProfileAvatarImage
 
 private val ContentBackground = Color(0xFF000000)
 private val DockGlass = Color(0xE61C1C1E)
@@ -170,6 +172,25 @@ private fun LeftDock(
                 tint = if (current is Screen.Settings || current is Screen.Extensions) DockAccent else DockIdle,
                 modifier = Modifier.size(22.dp)
             )
+        }
+        DockNavButton(
+            selected = current is Screen.Profile,
+            onClick = { onNavigate(Screen.Profile) }
+        ) {
+            val profile = Profiles.manager.active.collectAsState().value
+            if (profile != null) {
+                ProfileAvatarImage(
+                    profile.avatar, profile.name, 26.dp,
+                    selected = current is Screen.Profile,
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = "Profile",
+                    tint = if (current is Screen.Profile) DockAccent else DockIdle,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }

@@ -1,15 +1,10 @@
 package com.lagradost.cloudstream3.desktop.storage
 
 import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 data class DesktopBookmark(
     val id: String, // E.g., "${apiName}_${url.hashCode()}"
@@ -37,57 +32,51 @@ data class WatchHistory(
 )
 
 object DesktopDataStore {
-    @PublishedApi internal val mapper: ObjectMapper = jacksonObjectMapper()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+    @PublishedApi internal val mapper: ObjectMapper = JsonKeyStore.mapper
 
-    private val appDataDir = PlatformPaths.appDataDir
-    private val dataFile = File(PlatformPaths.dataDir, "datastore.json")
+    /** Keys shared by every profile; everything else belongs to the signed-in profile. */
+    val GLOBAL_KEYS = setOf("auto_update_plugins")
 
-    // In-memory cache of the JSON map
-    @PublishedApi internal val cache = ConcurrentHashMap<String, String>()
+    private val globalStore = JsonKeyStore(File(PlatformPaths.dataDir, "datastore.json"))
 
-    init {
-        if (!dataFile.exists()) {
-            dataFile.writeText("{}")
-        } else {
-            try {
-                val map: Map<String, String> = mapper.readValue(dataFile)
-                cache.putAll(map)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+    @Volatile private var profileStore = JsonKeyStore(null)
+
+    /** Routes profile-scoped keys to [store]; null means no profile is signed in. */
+    fun attachProfileStore(store: JsonKeyStore?) {
+        profileStore = store ?: JsonKeyStore(null)
     }
 
-    private fun saveToFile() {
-        try {
-            mapper.writeValue(dataFile, cache)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+    /** Pre-profile data (single-user installs) still sitting in the global file. */
+    fun legacyProfileData(): Map<String, String> =
+        globalStore.values.filterKeys { it !in GLOBAL_KEYS }
+
+    fun clearLegacyProfileData() {
+        val keep = globalStore.values.filterKeys { it in GLOBAL_KEYS }
+        globalStore.replaceAll(keep)
     }
+
+    @PublishedApi internal fun storeFor(key: String): JsonKeyStore =
+        if (key in GLOBAL_KEYS) globalStore else profileStore
 
     fun <T> setKey(key: String, value: T) {
         try {
-            val json = mapper.writeValueAsString(value)
-            cache[key] = json
-            saveToFile()
+            storeFor(key).put(key, mapper.writeValueAsString(value))
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
     fun <T> getKey(key: String, clazz: Class<T>): T? {
-        val json = cache[key] ?: return null
+        val json = storeFor(key).get(key) ?: return null
         return try {
             mapper.readValue(json, clazz)
         } catch (e: Exception) {
             null
         }
     }
-    
+
     inline fun <reified T> getKey(key: String): T? {
-        val json = cache[key] ?: return null
+        val json = storeFor(key).get(key) ?: return null
         return try {
             mapper.readValue(json)
         } catch (e: Exception) {
@@ -96,9 +85,7 @@ object DesktopDataStore {
     }
 
     fun removeKey(key: String) {
-        if (cache.remove(key) != null) {
-            saveToFile()
-        }
+        storeFor(key).remove(key)
     }
 
     // --- Bookmarks Logic ---
@@ -106,7 +93,7 @@ object DesktopDataStore {
     private const val BOOKMARKS_KEY = "user_bookmarks"
 
     fun getBookmarks(): List<DesktopBookmark> {
-        val json = cache[BOOKMARKS_KEY] ?: return emptyList()
+        val json = storeFor(BOOKMARKS_KEY).get(BOOKMARKS_KEY) ?: return emptyList()
         return try {
             mapper.readValue(json, object : TypeReference<List<DesktopBookmark>>() {})
         } catch (e: Exception) {
@@ -155,7 +142,7 @@ object DesktopDataStore {
     private const val WATCH_HISTORY_KEY = "user_watch_history"
 
     fun getAllWatchHistory(): List<WatchHistory> {
-        val json = cache[WATCH_HISTORY_KEY] ?: return emptyList()
+        val json = storeFor(WATCH_HISTORY_KEY).get(WATCH_HISTORY_KEY) ?: return emptyList()
         return try {
             mapper.readValue(json, object : TypeReference<List<WatchHistory>>() {})
         } catch (e: Exception) {
@@ -215,10 +202,11 @@ object DesktopDataStore {
 
     // --- Backup / cache ---
 
+    /** Exports the signed-in profile's data only; other profiles stay private. */
     fun exportBackup(target: File): Boolean {
         return try {
             target.parentFile?.mkdirs()
-            mapper.writerWithDefaultPrettyPrinter().writeValue(target, cache.toSortedMap())
+            mapper.writerWithDefaultPrettyPrinter().writeValue(target, profileStore.values.toSortedMap())
             true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -229,9 +217,7 @@ object DesktopDataStore {
     fun importBackup(source: File): Boolean {
         return try {
             val map: Map<String, String> = mapper.readValue(source)
-            cache.clear()
-            cache.putAll(map)
-            saveToFile()
+            profileStore.replaceAll(map.filterKeys { it !in GLOBAL_KEYS })
             true
         } catch (e: Exception) {
             e.printStackTrace()

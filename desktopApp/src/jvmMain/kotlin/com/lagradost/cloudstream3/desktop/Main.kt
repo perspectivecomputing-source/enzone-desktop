@@ -6,6 +6,7 @@ import com.lagradost.cloudstream3.desktop.debug.DesktopDebugLog
 import com.lagradost.cloudstream3.desktop.debug.DesktopDebugServer
 import com.lagradost.cloudstream3.desktop.loader.ExtensionLoader
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
+import com.lagradost.cloudstream3.desktop.profile.Profiles
 import com.lagradost.cloudstream3.desktop.repo.DesktopRepositoryManager
 import com.lagradost.cloudstream3.desktop.ui.ApplySeamlessWindowChrome
 import com.lagradost.cloudstream3.desktop.ui.CloudstreamApp
@@ -43,7 +44,8 @@ import kotlinx.coroutines.launch
  *   4. Built-in meta-providers (TMDB, Trakt, CrossTMDB)
  *   5. Load installed plugins (dex2jar conversion)
  *   6. Background auto-updater
- *   7. Compose UI window
+ *   7. Profiles
+ *   8. Compose UI window
  */
 fun main() {
     // Dark native title bar / traffic lights on macOS (must be set before AWT starts).
@@ -118,6 +120,9 @@ fun main() {
             }
         }
     }
+
+    // ── 7. Profiles (migrates single-user data into "Main" on first run) ──
+    Profiles.initialize()
 
     application {
         val screenSize = java.awt.Toolkit.getDefaultToolkit().screenSize

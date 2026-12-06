@@ -18,6 +18,7 @@ import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.desktop.DesktopErrorReporter
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.matchesFilters
+import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.passesContentFilters
 import com.lagradost.cloudstream3.desktop.ui.NavController
 import com.lagradost.cloudstream3.desktop.ui.Screen
 import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
@@ -56,8 +57,9 @@ fun ComposeSearchScreen(navController: NavController) {
                         launch {
                             try {
                                 val res = p.search(q, 1)
-                                if (res != null && res.items.isNotEmpty()) {
-                                    resultsArray[index] = Pair(p, res.items)
+                                val visible = res?.items?.filter { it.passesContentFilters() }.orEmpty()
+                                if (visible.isNotEmpty()) {
+                                    resultsArray[index] = Pair(p, visible)
                                     searchResultsGrouped = resultsArray.filterNotNull()
                                 }
                             } catch (_: Exception) {

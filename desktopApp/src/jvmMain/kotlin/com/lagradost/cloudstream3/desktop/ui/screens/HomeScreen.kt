@@ -1,5 +1,7 @@
 package com.lagradost.cloudstream3.desktop.ui.screens
 
+import com.lagradost.cloudstream3.desktop.profile.ContentPolicy
+
 import com.lagradost.cloudstream3.desktop.ui.NavController
 import com.lagradost.cloudstream3.desktop.ui.Screen
 
@@ -53,6 +55,7 @@ import com.lagradost.cloudstream3.desktop.ui.components.DesktopUi
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.matchesFilters
+import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.passesContentFilters
 import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -207,7 +210,8 @@ fun ComposeHomeScreen(
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    if (providers.isEmpty()) "Install a plugin to get started."
+                    if (providers.isEmpty() && ContentPolicy.isKidsActive()) "Ask a parent to approve providers for this profile."
+                    else if (providers.isEmpty()) "Install a plugin to get started."
                     else "Select a plugin to browse.",
                     color = Color(0xFFB3B3B3)
                 )
@@ -468,7 +472,7 @@ private fun HomeHeroBanner(
     }
 
     val heroItems = remember(homePage) {
-        homePage?.items?.firstOrNull()?.list.orEmpty()
+        homePage?.items?.firstOrNull()?.list.orEmpty().filter { it.passesContentFilters() }
     }
 
     val outerShape = RoundedCornerShape(16.dp)
@@ -659,7 +663,10 @@ fun CategorySection(
                 CircularProgressIndicator(color = Color.White)
             }
         } else if (homePage != null && homePage!!.items.isNotEmpty()) {
-            homePage!!.items.forEach { section ->
+            homePage!!.items
+                .map { row -> row.copy(list = row.list.filter { it.passesContentFilters() }) }
+                .filter { it.list.isNotEmpty() }
+                .forEach { section ->
                 if (section.name.isNotBlank() && !section.name.equals(pageData.name, ignoreCase = true)) {
                     Text(
                         section.name,
