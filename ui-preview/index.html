@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CloudStream UI Preview</title>
+  <style>
+    :root {
+      --color-primary: #3d50fa;
+      --color-accent: #3b65f5;
+      --bg-gray: #2b2c30;
+      --bg-black: #111111;
+      --bg-icon: #1c1c20;
+      --bg-box: #161616;
+      --text: #e9eaee;
+      --text-gray: #9ba0a4;
+      --sub: #f53b66;
+      --dub: #3b65f5;
+      --page: #0a0a0c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 0%, #1a1f4a 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 100%, #2a1530 0%, transparent 40%),
+        var(--page);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 640px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin-top: 6px;
+      color: var(--text-gray);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .tabs button {
+      border: 1px solid #33343a;
+      background: var(--bg-icon);
+      color: var(--text-gray);
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .tabs button.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #fff;
+    }
+
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      height: 780px;
+      background: var(--bg-black);
+      border-radius: 36px;
+      border: 3px solid #3a3b40;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .notch {
+      height: 28px;
+      background: var(--bg-black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notch span {
+      width: 96px;
+      height: 10px;
+      background: #000;
+      border-radius: 999px;
+    }
+
+    .screen {
+      flex: 1;
+      overflow: auto;
+      display: none;
+      background: var(--bg-black);
+    }
+
+    .screen.active { display: block; }
+
+    .bottom-nav {
+      height: 56px;
+      background: var(--bg-gray);
+      display: flex;
+      border-top: 1px solid #3a3b40;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--text-gray);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      font-size: 0.65rem;
+    }
+
+    .bottom-nav button.active { color: var(--color-primary); }
+
+    .bottom-nav svg { width: 22px; height: 22px; fill: currentColor; }
+
+    /* Shared bits */
+    .row-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 0 12px 14px;
+      scrollbar-width: none;
+    }
+    .row-scroll::-webkit-scrollbar { display: none; }
+
+    .poster {
+      flex: 0 0 auto;
+      width: 110px;
+      height: 160px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #2a2d3a, #1a1c24);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster::after {
+      content: attr(data-title);
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 8px 6px;
+      font-size: 0.7rem;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    }
+
+    .poster.tall { width: 100%; height: 100%; border-radius: 6px; }
+
+    .section-title {
+      padding: 8px 12px 10px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 12px 12px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-box);
+      color: var(--text-gray);
+      font-size: 0.78rem;
+      border: 1px solid #333;
+    }
+    .chip.on {
+      background: var(--color-primary);
+      color: #fff;
+      border-color: var(--color-primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+    }
+    .badge.sub { background: var(--sub); color: #fff; }
+    .badge.dub { background: var(--dub); color: #fff; }
+
+    .search-bar {
+      margin: 10px;
+      height: 40px;
+      border-radius: 20px;
+      background: #303135;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--text-gray);
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 0 10px 16px;
+    }
+
+    .grid .cell {
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      background: linear-gradient(160deg, #2e3140, #181a22);
+      position: relative;
+    }
+
+    .grid .cell span {
+      position: absolute;
+      left: 4px; right: 4px; bottom: 6px;
+      font-size: 0.68rem;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    .toolbar {
+      padding: 14px 12px 8px;
+      background: var(--bg-gray);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid #222;
+      background: var(--bg-black);
+    }
+
+    .list-item .icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bg-gray);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      color: var(--color-accent);
+      flex-shrink: 0;
+    }
+
+    .list-item .meta { flex: 1; min-width: 0; }
+    .list-item .meta strong { display: block; font-size: 0.92rem; }
+    .list-item .meta small { color: var(--text-gray); font-size: 0.75rem; }
+
+    .vote {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-gray);
+      font-size: 0.78rem;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--color-primary);
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn.ghost {
+      background: var(--bg-gray);
+      color: var(--text);
+    }
+
+    /* Home */
+    .hero {
+      height: 340px;
+      background:
+        linear-gradient(to top, var(--bg-black) 0%, transparent 55%),
+        linear-gradient(135deg, #243056, #4a1f3a 50%, #1a2038);
+      position: relative;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--color-primary);
+      border: 2px solid #555;
+    }
+
+    .hero-body {
+      margin-top: auto;
+      padding-bottom: 8px;
+    }
+
+    .hero-body h2 { font-size: 1.4rem; margin-bottom: 6px; }
+    .hero-body p { color: var(--text-gray); font-size: 0.82rem; margin-bottom: 12px; max-width: 90%; }
+
+    .hero-actions { display: flex; gap: 8px; }
+
+    /* Settings rows */
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 14px;
+      border-bottom: 1px solid #222;
+      background: var(--bg-black);
+    }
+    .settings-row span { color: var(--text-gray); font-size: 0.85rem; }
+
+    /* Plugin details */
+    .plugin-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: var(--bg-gray);
+    }
+    .plugin-head .big-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 25px;
+      background: var(--color-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .detail-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+    }
+    .tag {
+      background: var(--bg-box);
+      border: 1px solid #333;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .empty {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--text-gray);
+      text-align: center;
+      padding: 40px;
+      font-size: 0.9rem;
+    }
+
+    .note {
+      max-width: 640px;
+      text-align: center;
+      color: var(--text-gray);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .note code {
+      background: var(--bg-icon);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CloudStream UI Preview</h1>
+    <p>Static phone mock of the main Android screens. Use the tabs or bottom nav to switch views while you iterate on layout/colors.</p>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button data-screen="home" class="active">Home</button>
+    <button data-screen="search">Search</button>
+    <button data-screen="library">Library</button>
+    <button data-screen="downloads">Downloads</button>
+    <button data-screen="settings">Settings</button>
+    <button data-screen="extensions">Extensions</button>
+    <button data-screen="plugin">Plugin details</button>
+  </div>
+
+  <div class="phone" aria-label="Phone preview">
+    <div class="notch"><span></span></div>
+
+    <!-- HOME -->
+    <section class="screen active" id="screen-home">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="avatar" title="Profile"></div>
+        </div>
+        <div class="hero-body">
+          <h2>Neon Drift</h2>
+          <p>Action · Sci‑Fi · 2024 &nbsp; <span class="badge dub">DUB</span> <span class="badge sub">SUB</span></p>
+          <div class="hero-actions">
+            <button class="btn">Play</button>
+            <button class="btn ghost">Info</button>
+          </div>
+        </div>
+      </div>
+      <div class="section-title">Continue watching</div>
+      <div class="row-scroll">
+        <div class="poster" data-title="Ashfall"></div>
+        <div class="poster" data-title="Harbor Lights"></div>
+        <div class="poster" data-title="Red Circuit"></div>
+        <div class="poster" data-title="Quiet Room"></div>
+      </div>
+      <div class="section-title">Popular</div>
+      <div class="row-scroll">
+        <div class="poster" data-title="Skyline"></div>
+        <div class="poster" data-title="Midnight Run"></div>
+        <div class="poster" data-title="Glass City"></div>
+        <div class="poster" data-title="Afterglow"></div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="screen" id="screen-search">
+      <div style="background:var(--bg-gray);padding-top:4px;">
+        <div class="search-bar">⌕ Search movies, shows…</div>
+        <div class="chip-row">
+          <span class="chip on">All</span>
+          <span class="chip">Movies</span>
+          <span class="chip">TV</span>
+          <span class="chip">Anime</span>
+          <span class="chip">Asian</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="cell"><span>Echo Park</span></div>
+        <div class="cell"><span>Blue Hour</span></div>
+        <div class="cell"><span>Static</span></div>
+        <div class="cell"><span>Northbound</span></div>
+        <div class="cell"><span>Paper Crowns</span></div>
+        <div class="cell"><span>Last Signal</span></div>
+      </div>
+    </section>
+
+    <!-- LIBRARY -->
+    <section class="screen" id="screen-library">
+      <div style="background:var(--bg-gray);padding-top:4px;">
+        <div class="search-bar">⌕ Filter library…</div>
+        <div class="chip-row">
+          <span class="chip on">Watching</span>
+          <span class="chip">Completed</span>
+          <span class="chip">Plan to watch</span>
+          <span class="chip">Dropped</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="cell"><span>Arcane Nights</span></div>
+        <div class="cell"><span>Low Tide</span></div>
+        <div class="cell"><span>Pilot Error</span></div>
+      </div>
+    </section>
+
+    <!-- DOWNLOADS -->
+    <section class="screen" id="screen-downloads">
+      <div class="toolbar">Downloads</div>
+      <div class="empty">
+        No downloads yet.<br />Saved titles will show up here.
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="screen" id="screen-settings">
+      <div class="toolbar">Settings</div>
+      <div class="settings-row"><strong>Extensions</strong><span>›</span></div>
+      <div class="settings-row"><strong>Player</strong><span>›</span></div>
+      <div class="settings-row"><strong>UI</strong><span>›</span></div>
+      <div class="settings-row"><strong>Accounts</strong><span>›</span></div>
+      <div class="settings-row"><strong>Providers</strong><span>›</span></div>
+      <div class="settings-row"><strong>Updates</strong><span>›</span></div>
+    </section>
+
+    <!-- EXTENSIONS -->
+    <section class="screen" id="screen-extensions">
+      <div class="toolbar">Extensions</div>
+      <div class="chip-row">
+        <span class="chip on">All</span>
+        <span class="chip">Movies</span>
+        <span class="chip">TV</span>
+        <span class="chip">Anime</span>
+      </div>
+      <div class="list-item">
+        <div class="icon">CS</div>
+        <div class="meta">
+          <strong>Example Provider</strong>
+          <small>v3 · 1.2 MB · 🇺🇸</small>
+        </div>
+        <div class="vote">▲ 128</div>
+        <button class="btn" style="padding:6px 10px;">Install</button>
+      </div>
+      <div class="list-item">
+        <div class="icon">EN</div>
+        <div class="meta">
+          <strong>English Hub</strong>
+          <small>v2 · 840 KB · 🇬🇧</small>
+        </div>
+        <div class="vote">▲ 64</div>
+        <button class="btn ghost" style="padding:6px 10px;">Update</button>
+      </div>
+      <div class="list-item">
+        <div class="icon">JP</div>
+        <div class="meta">
+          <strong>Anime Source</strong>
+          <small>v5 · 2.1 MB · 🇯🇵</small>
+        </div>
+        <div class="vote">▲ 402</div>
+        <button class="btn" style="padding:6px 10px;">Install</button>
+      </div>
+    </section>
+
+    <!-- PLUGIN DETAILS -->
+    <section class="screen" id="screen-plugin">
+      <div class="plugin-head">
+        <div class="big-icon">CS</div>
+        <div style="flex:1">
+          <strong style="font-size:1.15rem;">Example Provider</strong>
+          <div style="color:var(--text-gray);font-size:0.8rem;margin-top:2px;">by CloudStream · v3</div>
+        </div>
+      </div>
+      <div class="detail-row"><span class="tag">Description</span><span>Streams movies and TV from Example.</span></div>
+      <div class="detail-row"><span class="tag">Authors</span><span>cloudstream</span></div>
+      <div class="detail-row"><span class="tag">Version</span><span>3</span></div>
+      <div class="detail-row"><span class="tag">Status</span><span>Not installed</span></div>
+      <div class="detail-row"><span class="tag">Size</span><span>1.2 MB</span></div>
+      <div class="detail-row"><span class="tag">Types</span><span>Movies, TV Series</span></div>
+      <div class="detail-row" style="align-items:center;">
+        <span class="tag">Votes</span>
+        <span class="vote" style="font-size:0.95rem;">▲ 128</span>
+        <button class="btn" style="margin-left:auto;">Vote</button>
+      </div>
+      <div style="padding:16px 20px;">
+        <button class="btn" style="width:100%;padding:12px;">Download / Install</button>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" id="bottom-nav">
+      <button data-screen="home" class="active" title="Home">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      </button>
+      <button data-screen="search" title="Search">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      </button>
+      <button data-screen="library" title="Library">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+      </button>
+      <button data-screen="downloads" title="Downloads">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      </button>
+      <button data-screen="settings" title="Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.48.48 0 0 0 14 2h-4a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.65 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.3.59.22l2.39-.96c.5.39 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h4c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+      </button>
+    </nav>
+  </div>
+
+  <p class="note">
+    Colors match <code>values/colors.xml</code> (primary <code>#3d50fa</code>, gray <code>#2B2C30</code>, black <code>#111111</code>).
+    This is a layout reference — rebuild/run the Android app (or emulator) to confirm real UI changes.
+  </p>
+
+  <script>
+    const screens = document.querySelectorAll(".screen");
+    const tabButtons = document.querySelectorAll("#tabs button");
+    const navButtons = document.querySelectorAll("#bottom-nav button");
+
+    function show(id) {
+      screens.forEach((s) => s.classList.toggle("active", s.id === "screen-" + id));
+      tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.screen === id));
+      const mainNav = ["home", "search", "library", "downloads", "settings"];
+      navButtons.forEach((b) => {
+        const match = mainNav.includes(id)
+          ? b.dataset.screen === id
+          : id === "extensions" || id === "plugin"
+            ? b.dataset.screen === "settings"
+            : false;
+        b.classList.toggle("active", match);
+      });
+    }
+
+    tabButtons.forEach((b) => b.addEventListener("click", () => show(b.dataset.screen)));
+    navButtons.forEach((b) => b.addEventListener("click", () => show(b.dataset.screen)));
+  </script>
+</body>
+</html>

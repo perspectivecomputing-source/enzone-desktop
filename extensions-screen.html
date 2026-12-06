@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enzone — Extensions screen (editable mock)</title>
+  <style>
+    /* ===== Theme tokens — edit these to rebrand ===== */
+    :root {
+      --bg: #0e0e0e;
+      --surface: #1a1a1a;
+      --surface-2: #242424;
+      --text: #f2f2f2;
+      --text-dim: #9a9a9a;
+      --accent: #c8a45c;          /* disabled segment / primary */
+      --bar-enabled: #f2f2f2;     /* downloaded+enabled */
+      --bar-disabled: #c8a45c;    /* downloaded+disabled */
+      --bar-pending: #5a5a5a;     /* not downloaded */
+      --search-bg: #2a2a2a;
+      --fab-bg: #2a2a2a;
+      --radius: 12px;
+      --phone-w: 390px;
+      --phone-h: 844px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #111;
+      font-family: var(--font);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .hint {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 520px;
+      font-size: 13px;
+      color: #bbb;
+      line-height: 1.4;
+      z-index: 10;
+    }
+    .hint code { background: #222; padding: 1px 5px; border-radius: 4px; }
+
+    /* Phone chrome */
+    .phone {
+      width: var(--phone-w);
+      height: var(--phone-h);
+      background: var(--bg);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px #333, 0 24px 60px rgba(0,0,0,.55);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ===== Top app bar ===== */
+    .appbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 48px 8px 12px 4px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .appbar .back,
+    .appbar .icon-btn {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .appbar .title {
+      flex: 1;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      min-width: 0;
+    }
+    .appbar .actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .shortcodes-pill {
+      border: 1px solid #3a3a3a;
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .shortcodes-pill:hover { filter: brightness(1.1); }
+
+    /* ===== Scrollable content ===== */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0 120px;
+      background: var(--bg);
+    }
+
+    /* Search */
+    .search {
+      margin: 0 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--search-bg);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .search svg { opacity: .7; flex-shrink: 0; }
+    .search input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+    }
+    .search input::placeholder { color: var(--text-dim); }
+
+    /* Repo / plugin rows */
+    .list { display: flex; flex-direction: column; }
+
+    .row {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      width: 100%;
+      font: inherit;
+      text-decoration: none;
+    }
+    .row:hover { background: rgba(255,255,255,.04); }
+    .row:active { background: rgba(255,255,255,.07); }
+    .row-fav {
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .row-fav .row-icon,
+    .row-fav .row-action {
+      color: #f5c542;
+    }
+
+    .row-icon {
+      width: 24px;
+      height: 24px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      opacity: .95;
+    }
+
+    .row-body { flex: 1; min-width: 0; }
+    .row-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .row-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .row-desc {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .row-action {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      flex-shrink: 0;
+      margin-top: -4px;
+    }
+    .row-action:hover { background: rgba(255,255,255,.08); }
+
+    /* Empty state (toggle with body[data-empty="true"]) */
+    .empty {
+      display: none;
+      padding: 40px 28px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    body[data-empty="true"] .list { display: none; }
+    body[data-empty="true"] .empty { display: block; }
+    body[data-empty="true"] .fab { display: none; }
+    .empty-add {
+      margin-top: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-size: 14px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .empty-add:hover { background: rgba(255,255,255,.06); }
+
+    /* ===== FAB ===== */
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: 108px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--fab-bg);
+      color: var(--text);
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: none;
+    }
+    .fab:hover { filter: brightness(1.08); }
+    .fab .plus { font-size: 18px; line-height: 1; }
+
+    /* ===== Bottom stats bar ===== */
+    .bottombar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      padding: 12px 14px 20px;
+      cursor: pointer;
+    }
+    .bottombar-label {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .bar {
+      display: flex;
+      height: 10px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .bar .seg { height: 100%; }
+    .bar .enabled { background: var(--bar-enabled); flex: 7; }
+    .bar .disabled { background: var(--bar-disabled); flex: 2; }
+    .bar .pending { background: var(--bar-pending); flex: 12; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      font-size: 12px;
+      align-items: center;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .swatch.enabled { background: var(--bar-enabled); }
+    .swatch.disabled { background: var(--bar-disabled); }
+    .swatch.pending { background: var(--bar-pending); }
+
+    /* ===== Add-repo dialog (toggle) ===== */
+    .overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      place-items: center;
+      z-index: 5;
+      padding: 24px;
+    }
+    body[data-dialog="add"] .overlay-add { display: grid; }
+    body[data-dialog="shortcodes"] .overlay-shortcodes { display: grid; }
+
+    .dialog {
+      width: 100%;
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #333;
+    }
+    .dialog h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .dialog input {
+      width: 100%;
+      background: var(--search-bg);
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: 0;
+      margin-bottom: 16px;
+    }
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .dialog-actions button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text);
+    }
+    .dialog-actions .primary {
+      background: var(--surface-2);
+      font-weight: 500;
+    }
+
+    /* Shortcodes sheet */
+    .dialog-shortcodes {
+      width: 100%;
+      max-height: 78%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-radius: 16px;
+      border: 1px solid #333;
+      overflow: hidden;
+    }
+    .dialog-shortcodes-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #2a2a2a;
+      flex-shrink: 0;
+    }
+    .dialog-shortcodes-head h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .dialog-shortcodes-head .close {
+      border: 0;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .dialog-shortcodes-head .close:hover { background: rgba(255,255,255,.06); color: var(--text); }
+    .dialog-shortcodes-note {
+      padding: 8px 16px;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.35;
+      border-bottom: 1px solid #2a2a2a;
+      flex-shrink: 0;
+    }
+    .dialog-shortcodes-note a { color: var(--accent); }
+    .shortcode-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 4px 0 10px;
+    }
+    .shortcode-group {
+      padding: 10px 16px 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .shortcode-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      width: 100%;
+    }
+    .shortcode-row:hover { background: rgba(255,255,255,.04); }
+    .shortcode-info { flex: 1; min-width: 0; }
+    .shortcode-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .shortcode-name {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .shortcode-copy {
+      border: 0;
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-width: 58px;
+    }
+    .shortcode-copy:hover { filter: brightness(1.1); }
+    .shortcode-copy.copied {
+      background: var(--accent);
+      color: #111;
+    }
+    .shortcode-row.anti .shortcode-code::after {
+      content: " 🛑";
+      font-size: 11px;
+    }
+
+    /* Overflow menu */
+    .menu {
+      display: none;
+      position: absolute;
+      top: 92px;
+      right: 12px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      min-width: 200px;
+      padding: 6px 0;
+      z-index: 6;
+      box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    body[data-menu="open"] .menu { display: block; }
+    .menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 12px 16px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .menu button:hover { background: rgba(255,255,255,.06); }
+
+    /* Controls strip outside phone */
+    .controls {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+    .controls button {
+      border: 1px solid #444;
+      background: #1c1c1c;
+      color: #ddd;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .controls button:hover { background: #2a2a2a; }
+  </style>
+</head>
+<body data-empty="false" data-dialog="" data-menu="">
+
+  <p class="hint">
+    Editable HTML mock of Enzone <strong>Extensions</strong> (repo list).
+    Tweak CSS variables at the top. Use the buttons bottom-left to preview empty / add-dialog states.
+  </p>
+
+  <div class="controls">
+    <button type="button" onclick="document.body.dataset.empty = document.body.dataset.empty === 'true' ? 'false' : 'true'">
+      Toggle empty state
+    </button>
+    <button type="button" onclick="openAddRepo()">
+      Toggle Add repository
+    </button>
+  </div>
+
+  <div class="phone" id="phone">
+    <!-- TOP BAR -->
+    <header class="appbar">
+      <button class="back" type="button" aria-label="Back">←</button>
+      <h1 class="title">Extensions</h1>
+      <div class="actions">
+        <button class="shortcodes-pill" type="button" onclick="openShortcodes()">Shortcodes</button>
+        <button class="icon-btn" type="button" aria-label="More"
+          onclick="document.body.dataset.menu = document.body.dataset.menu === 'open' ? '' : 'open'">⋮</button>
+      </div>
+    </header>
+
+    <div class="menu" role="menu">
+      <button type="button" onclick="openAddRepo(); document.body.dataset.menu=''">Add repository</button>
+      <button type="button">Provider test</button>
+      <button type="button">Installed plugins</button>
+      <button type="button">Update plugins manually</button>
+    </div>
+
+    <!-- CONTENT -->
+    <main class="content">
+      <div class="search">
+        <!-- search icon -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="search" placeholder="Search" aria-label="Search" />
+      </div>
+
+      <div class="empty">
+        Enzone has no sites installed by default. You need to install the sites from repositories.
+        <br /><br />
+        <button class="empty-add" type="button" onclick="openAddRepo()">
+          <span>+</span> Add repository
+        </button>
+      </div>
+
+      <div class="list">
+        <!-- Fav virtual repo — always first; opens fav screen -->
+        <a class="row row-fav" href="ui/fav.html" role="button" tabindex="0" id="fav-repo-row">
+          <svg class="row-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+          </svg>
+          <div class="row-body">
+            <div class="row-title">Fav</div>
+            <div class="row-meta" id="fav-repo-meta">Downloaded: 0/0 · Empty — star plugins to fill</div>
+            <div class="row-desc">Your favourited extensions. Open to review and install all favs in bulk.</div>
+          </div>
+          <span class="row-action" aria-hidden="true" style="display:grid;place-items:center;font-size:18px;opacity:.7">★</span>
+        </a>
+
+        <!-- Repo row 1 — edit text freely -->
+        <div class="row" role="button" tabindex="0">
+          <svg class="row-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85.004 1.71.12 2.51.35 1.9-1.32 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .26.18.58.69.48A10.03 10.03 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          <div class="row-body">
+            <div class="row-title">Cloudstream providers repository</div>
+            <div class="row-meta">Downloaded: 12/48</div>
+            <div class="row-desc">https://raw.githubusercontent.com/recloudstream/extensions/refs/heads/master/repo.json</div>
+          </div>
+          <button class="row-action" type="button" aria-label="Delete repository" title="Delete">🗑</button>
+        </div>
+
+        <!-- Repo row 2 -->
+        <div class="row" role="button" tabindex="0">
+          <svg class="row-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85.004 1.71.12 2.51.35 1.9-1.32 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .26.18.58.69.48A10.03 10.03 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          <div class="row-body">
+            <div class="row-title">codeberg test</div>
+            <div class="row-meta">Downloaded: 0/3 · Disabled: 1</div>
+            <div class="row-desc">https://codeberg.org/</div>
+          </div>
+          <button class="row-action" type="button" aria-label="Delete repository">🗑</button>
+        </div>
+
+        <!-- Repo row 3 -->
+        <div class="row" role="button" tabindex="0">
+          <svg class="row-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.09.68-.22.68-.48 0-.24-.01-.87-.01-1.7-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85.004 1.71.12 2.51.35 1.9-1.32 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .26.18.58.69.48A10.03 10.03 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>
+          </svg>
+          <div class="row-body">
+            <div class="row-title">parsebin test</div>
+            <div class="row-meta">Downloaded: 2/5</div>
+            <div class="row-desc">https://pastebin.com/</div>
+          </div>
+          <button class="row-action" type="button" aria-label="Delete repository">🗑</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- FAB -->
+    <button class="fab" type="button" onclick="openAddRepo()">
+      <span class="plus">+</span>
+      Add repository
+    </button>
+
+    <!-- BOTTOM BAR -->
+    <footer class="bottombar" title="Opens installed plugins">
+      <div class="bottombar-label">Extensions</div>
+      <div class="bar">
+        <div class="seg enabled"></div>
+        <div class="seg disabled"></div>
+        <div class="seg pending"></div>
+      </div>
+      <div class="legend">
+        <span><i class="swatch enabled"></i>Downloaded: 7</span>
+        <span><i class="swatch disabled"></i>Disabled: 3</span>
+        <span><i class="swatch pending"></i>Not downloaded: 12</span>
+      </div>
+    </footer>
+
+    <!-- ADD REPOSITORY DIALOG -->
+    <div class="overlay overlay-add" onclick="if (event.target === this) closeDialog()">
+      <div class="dialog" role="dialog" aria-labelledby="add-title">
+        <h2 id="add-title">Add repository</h2>
+        <input id="repo-url-input" type="url" placeholder="Repository URL / shortcode" value="" autocomplete="off" />
+        <div class="dialog-actions">
+          <button type="button" onclick="closeDialog()">Cancel</button>
+          <button type="button" class="primary" onclick="closeDialog()">Add repository</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHORTCODES DIALOG -->
+    <div class="overlay overlay-shortcodes" onclick="if (event.target === this) closeDialog()">
+      <div class="dialog-shortcodes" role="dialog" aria-labelledby="shortcodes-title">
+        <div class="dialog-shortcodes-head">
+          <h2 id="shortcodes-title">Shortcodes</h2>
+          <button class="close" type="button" aria-label="Close" onclick="closeDialog()">×</button>
+        </div>
+        <p class="dialog-shortcodes-note">
+          From
+          <a href="https://cloudstream.miraheze.org/wiki/List_of_extensions" target="_blank" rel="noopener">List of extensions</a>.
+          Copy a shortcode, then paste it in Add repository.
+        </p>
+        <div class="shortcode-list" id="shortcode-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Source: https://cloudstream.miraheze.org/wiki/List_of_extensions (primary shortcodes)
+    const SHORTCODES = [
+      { group: "Official", items: [
+        { code: "cspr", name: "CloudStream providers repository" },
+      ]},
+      { group: "Repository loader", items: [
+        { code: "megarepo", name: "Mega repository" },
+      ]},
+      { group: "Global", items: [
+        { code: "csx", name: "Megix Repo (Hindi & English)" },
+        { code: "raghav766", name: "raghav repo" },
+        { code: "eclp1", name: "Eclipsia" },
+        { code: "indflix", name: "Indflix Repo" },
+        { code: "cloudx", name: "CloudX Repository" },
+        { code: "gior", name: "doGior's Had Enough" },
+        { code: "cskarma", name: "cs-karma" },
+        { code: "strr", name: "Storm-ext Fork" },
+        { code: "reflex1337", name: "Reflex Repo" },
+        { code: "flummox", name: "FLUMMOX Repo" },
+        { code: "luna712", name: "Luna712's extensions" },
+      ]},
+      { group: "Regional", items: [
+        { code: "redowan", name: "Redowan's BDIX (Bengali, English, Hindi)" },
+        { code: "arb", name: "3rabi — عربي" },
+        { code: "iq3", name: "CS-AR — عربي" },
+        { code: "mehdigm", name: "Mehdi GM — الوجهة العربية" },
+        { code: "gpr", name: "German providers" },
+        { code: "diegon7", name: "DieGon / ItaliaInStreaming" },
+        { code: "cakes", name: "CakesTwix — Ukrainian" },
+      ]},
+      { group: "Utility", items: [
+        { code: "anicompat", name: "Aniyomi Compat" },
+      ]},
+      { group: "Anti-features", items: [
+        { code: "phisherrepo", name: "Phisher Repo", anti: true },
+        { code: "cncv", name: "CNC Verse", anti: true },
+        { code: "saim", name: "Saimuel Repo (Portuguese)", anti: true },
+        { code: "viet", name: "CloudStream Vietnamese", anti: true },
+        { code: "CSGAMES", name: "CloudStream Games", anti: true },
+      ]},
+    ];
+
+    function renderShortcodes() {
+      const root = document.getElementById("shortcode-list");
+      root.innerHTML = SHORTCODES.map((group) => `
+        <div class="shortcode-group">${group.group}</div>
+        ${group.items.map((item) => `
+          <div class="shortcode-row${item.anti ? " anti" : ""}">
+            <div class="shortcode-info">
+              <div class="shortcode-code">${item.code}</div>
+              <div class="shortcode-name">${item.name}</div>
+            </div>
+            <button class="shortcode-copy" type="button" data-code="${item.code}">Copy</button>
+          </div>
+        `).join("")}
+      `).join("");
+    }
+
+    async function copyShortcode(btn) {
+      const code = btn.dataset.code;
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      btn.textContent = "Copied";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("copied");
+      }, 1200);
+    }
+
+    function openAddRepo() {
+      const input = document.getElementById("repo-url-input");
+      input.value = "";
+      document.body.dataset.dialog = "add";
+      document.body.dataset.menu = "";
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function openShortcodes() {
+      document.body.dataset.dialog = "shortcodes";
+      document.body.dataset.menu = "";
+    }
+
+    function closeDialog() {
+      document.body.dataset.dialog = "";
+    }
+
+    renderShortcodes();
+    document.getElementById("shortcode-list").addEventListener("click", (e) => {
+      const btn = e.target.closest(".shortcode-copy");
+      if (btn) copyShortcode(btn);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".icon-btn") && !e.target.closest(".menu")) {
+        document.body.dataset.menu = "";
+      }
+    });
+
+    // Sync Fav repo meta from localStorage (shared with ui/fav.html + ui/index.html)
+    (function syncFavRepoMeta() {
+      let favs = [];
+      try { favs = JSON.parse(localStorage.getItem("enzone.favPlugins") || "[]"); } catch {}
+      const meta = document.getElementById("fav-repo-meta");
+      if (!meta) return;
+      if (!favs.length) {
+        meta.textContent = "Downloaded: 0/0 · Empty — star plugins to fill";
+      } else {
+        const installed = favs.filter((p) => p.installed).length;
+        meta.textContent = `Downloaded: ${installed}/${favs.length} · Tap to manage & install all`;
+      }
+    })();
+  </script>
+</body>
+</html>

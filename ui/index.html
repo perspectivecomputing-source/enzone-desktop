@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CloudStream — Repository Plugins</title>
+  <style>
+    :root {
+      --color-primary: #3d50fa;
+      --color-accent: #3b65f5;
+      --bg-gray: #2b2c30;
+      --bg-black: #111111;
+      --bg-icon: #1c1c20;
+      --bg-box: #161616;
+      --text: #e9eaee;
+      --text-gray: #9ba0a4;
+      --adult: #ff6b81;
+      --page: #0a0a0c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 0%, #1a1f4a 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 100%, #2a1530 0%, transparent 40%),
+        var(--page);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 640px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin-top: 6px;
+      color: var(--text-gray);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .phone {
+      width: 390px;
+      max-width: 100%;
+      height: 780px;
+      background: var(--bg-black);
+      border-radius: 36px;
+      border: 3px solid #3a3b40;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .notch {
+      height: 28px;
+      background: var(--bg-black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notch span {
+      width: 96px;
+      height: 10px;
+      background: #000;
+      border-radius: 999px;
+    }
+
+    .screen {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-black);
+      min-height: 0;
+    }
+
+    .appbar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 4px 8px 6px;
+      background: var(--bg-gray);
+      min-height: 52px;
+      flex-shrink: 0;
+    }
+
+    .appbar h2 {
+      flex: 1;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding-inline: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    .icon-btn:hover {
+      background: rgba(233, 234, 238, 0.08);
+    }
+
+    .body {
+      flex: 1;
+      overflow: auto;
+      min-height: 0;
+      padding-bottom: 8px;
+    }
+
+    .search-bar {
+      margin: 12px 12px 8px;
+      height: 40px;
+      border-radius: 20px;
+      background: #303135;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--text-gray);
+      font-size: 0.9rem;
+    }
+
+    .search-bar svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 12px 10px;
+      scrollbar-width: none;
+    }
+
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--bg-box);
+      color: var(--text);
+      font-size: 0.78rem;
+      border: 1px solid #333;
+      cursor: pointer;
+    }
+
+    .chip.on {
+      background: var(--text);
+      color: var(--bg-black);
+      border-color: transparent;
+    }
+
+    .plugin-list {
+      list-style: none;
+    }
+
+    .plugin {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 10px 12px 14px;
+      border-bottom: 1px solid #1c1c20;
+    }
+
+    .plugin-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-top: -2px;
+    }
+
+    .cf-pin {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e67e22;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .test-pill {
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: #22a06b;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .test-pill:hover { filter: brightness(1.08); }
+    .test-pill.running {
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    .icon-btn.fav {
+      color: var(--text-gray);
+    }
+
+    .icon-btn.fav[aria-pressed="true"] {
+      color: #f5c542;
+    }
+
+    .icon-btn.fav[aria-pressed="true"] svg {
+      fill: currentColor;
+    }
+
+    .plugin:hover {
+      background: rgba(233, 234, 238, 0.04);
+    }
+
+    .plugin-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-icon);
+      display: grid;
+      place-items: center;
+      margin-top: 2px;
+    }
+
+    .plugin-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--text);
+    }
+
+    .plugin-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .plugin-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--text-gray);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    .plugin-meta .adult { color: var(--adult); }
+
+    .plugin-desc {
+      color: var(--text-gray);
+      font-size: 0.75rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .storage-bar-wrap {
+      flex-shrink: 0;
+      background: var(--bg-gray);
+      padding: 10px 12px 12px;
+      border-top: 1px solid #3a3b40;
+    }
+
+    .storage-bar-wrap > .label {
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .storage-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .storage-bar span {
+      display: block;
+      height: 100%;
+      min-width: 2px;
+    }
+
+    .seg-downloaded { background: var(--text); }
+    .seg-disabled { background: var(--color-primary); }
+    .seg-not { background: var(--text-gray); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      font-size: 0.75rem;
+      color: var(--text);
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    .note {
+      max-width: 640px;
+      text-align: center;
+      color: var(--text-gray);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .note code {
+      background: var(--bg-icon);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .dialog-backdrop.open { display: flex; }
+
+    .dialog {
+      width: 100%;
+      max-width: 300px;
+      background: var(--bg-black);
+      border: 1px solid #33343a;
+      border-radius: 16px;
+      padding: 20px 18px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .dialog-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--bg-gray);
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+    }
+
+    .dialog-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--text);
+    }
+
+    .dialog h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .dialog p {
+      color: var(--text-gray);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--color-primary);
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn.ghost {
+      background: var(--bg-gray);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Repository plugins screen</h1>
+    <p>Opened after tapping a repository on Extensions. Toolbar includes Download all, delete-sweep (remove installed plugins), and Language.</p>
+  </header>
+
+  <div class="phone" aria-label="Phone preview">
+    <div class="notch"><span></span></div>
+
+    <section class="screen" id="screen-repo-plugins">
+      <div class="appbar">
+        <button class="icon-btn" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <h2>Cloudstream providers repository</h2>
+        <button class="test-pill" type="button" id="btn-cf-test" title="Test plugins for Cloudflare">Test</button>
+        <button class="icon-btn" type="button" id="btn-download-all" aria-label="Download all">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+        </button>
+        <button class="icon-btn" type="button" id="btn-delete-all" aria-label="Delete repository plugins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="Language">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
+        </button>
+      </div>
+
+      <div class="body">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          Search…
+        </div>
+
+        <div class="chip-row" role="group" aria-label="Type filters">
+          <button class="chip on" type="button">Movie</button>
+          <button class="chip on" type="button">Series</button>
+          <button class="chip on" type="button">Anime</button>
+          <button class="chip on" type="button">Cartoon</button>
+          <button class="chip on" type="button">Asian Drama</button>
+          <button class="chip on" type="button">Livestream</button>
+          <button class="chip on" type="button">Documentary</button>
+          <button class="chip on" type="button">Torrent</button>
+          <button class="chip on" type="button">Audio</button>
+          <button class="chip on" type="button">NSFW</button>
+          <button class="chip on" type="button">Others</button>
+        </div>
+
+        <ul class="plugin-list">
+          <li class="plugin" data-plugin-id="cinezone" data-installed="true">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">CineZone</div>
+              <div class="plugin-meta"><span>🇬🇧 en</span><span>v15</span><span>1.2 MB</span></div>
+              <div class="plugin-desc">Movies and TV series provider with multi-language support.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <button class="icon-btn fav" type="button" aria-label="Favourite plugin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Delete plugin">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-plugin-id="aniworld" data-installed="false">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">AniWorld</div>
+              <div class="plugin-meta"><span>🇩🇪 de</span><span>v8</span><span>840 KB</span></div>
+              <div class="plugin-desc">German anime streaming extension.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <button class="icon-btn fav" type="button" aria-label="Favourite plugin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-plugin-id="dramacool" data-installed="true">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">DramaCool</div>
+              <div class="plugin-meta"><span>🇰🇷 ko</span><span>v22</span><span>1.0 MB</span></div>
+              <div class="plugin-desc">Asian dramas, K-dramas, and Chinese series.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <button class="icon-btn fav" type="button" aria-label="Favourite plugin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Delete plugin">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-plugin-id="noodle" data-installed="false" data-adult="true">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">Noodle</div>
+              <div class="plugin-meta"><span>🇺🇸 en</span><span>v4</span><span>620 KB</span><span class="adult">18+</span></div>
+              <div class="plugin-desc">Adult content extension. Marked NSFW by the repository.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <button class="icon-btn fav" type="button" aria-label="Favourite plugin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-plugin-id="dopebox" data-installed="false">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">Dopebox</div>
+              <div class="plugin-meta"><span>🇺🇸 en</span><span>v31</span><span>1.4 MB</span></div>
+              <div class="plugin-desc">Movies, shows, and anime mirror provider.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <button class="icon-btn fav" type="button" aria-label="Favourite plugin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="storage-bar-wrap">
+        <div class="label">Extensions</div>
+        <div class="storage-bar" aria-hidden="true">
+          <span class="seg-downloaded" style="flex:12"></span>
+          <span class="seg-disabled" style="flex:2"></span>
+          <span class="seg-not" style="flex:34"></span>
+        </div>
+        <div class="legend">
+          <span><i class="seg-downloaded"></i>Downloaded: 12</span>
+          <span><i class="seg-disabled"></i>Disabled: 2</span>
+          <span><i class="seg-not"></i>Not downloaded: 34</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="dialog-backdrop" id="dialog-download" role="dialog" aria-modal="true" aria-labelledby="download-title">
+      <div class="dialog">
+        <div class="dialog-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+        </div>
+        <h3 id="download-title">Download all</h3>
+        <p>Warning: CloudStream does not take any responsibility for using third-party extensions and does not provide any support for them!</p>
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close="dialog-download">Cancel</button>
+          <button class="btn" type="button" data-close="dialog-download">Download</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-backdrop" id="dialog-delete" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="dialog">
+        <div class="dialog-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>
+        </div>
+        <h3 id="delete-title">Delete Files</h3>
+        <p>This will also delete all repository plugins</p>
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" data-close="dialog-delete">Cancel</button>
+          <button class="btn" type="button" data-close="dialog-delete">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    Matches the Compose repository plugins view in <code>ExtensionsScreen.kt</code>.
+    Colors from <code>values/colors.xml</code> (primary <code>#3d50fa</code>, gray <code>#2B2C30</code>, black <code>#111111</code>).
+  </p>
+
+  <script>
+    const chips = document.querySelectorAll(".chip-row .chip");
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chip.classList.toggle("on");
+        chip.setAttribute("aria-pressed", chip.classList.contains("on") ? "true" : "false");
+      });
+    });
+
+    function openDialog(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeDialog(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.getElementById("btn-download-all").addEventListener("click", () => openDialog("dialog-download"));
+    document.getElementById("btn-delete-all").addEventListener("click", () => openDialog("dialog-delete"));
+
+    // Mock Cloudflare test — marks sample plugins that would open a CF browser challenge
+    const CF_SAMPLE_IDS = new Set(["cinezone", "dramacool", "dopebox"]);
+    const CF_KEY = "enzone.cloudflarePlugins";
+
+    function loadCfFlags() {
+      try { return new Set(JSON.parse(localStorage.getItem(CF_KEY) || "[]")); } catch { return new Set(); }
+    }
+    function saveCfFlags(set) {
+      localStorage.setItem(CF_KEY, JSON.stringify([...set]));
+    }
+    function applyCfPins(flags) {
+      document.querySelectorAll(".plugin").forEach((li) => {
+        const pin = li.querySelector(".cf-pin");
+        if (!pin) return;
+        pin.hidden = !flags.has(li.dataset.pluginId);
+      });
+    }
+    applyCfPins(loadCfFlags());
+
+    document.getElementById("btn-cf-test").addEventListener("click", () => {
+      const btn = document.getElementById("btn-cf-test");
+      btn.classList.add("running");
+      btn.textContent = "Testing…";
+      setTimeout(() => {
+        const flags = loadCfFlags();
+        document.querySelectorAll(".plugin").forEach((li) => {
+          if (CF_SAMPLE_IDS.has(li.dataset.pluginId)) flags.add(li.dataset.pluginId);
+        });
+        saveCfFlags(flags);
+        applyCfPins(flags);
+        btn.classList.remove("running");
+        btn.textContent = "Test";
+      }, 700);
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeDialog(btn.dataset.close));
+    });
+
+    document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    const FAV_KEY = "enzone.favPlugins";
+    const REPO_NAME = "Cloudstream providers repository";
+    const REPO_SHORTCODE = "cspr";
+
+    function loadFavs() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; }
+    }
+    function saveFavs(list) {
+      localStorage.setItem(FAV_KEY, JSON.stringify(list));
+    }
+
+    function pluginFromRow(li) {
+      const meta = [...li.querySelectorAll(".plugin-meta span")].map((s) => s.textContent.trim());
+      return {
+        id: li.dataset.pluginId,
+        name: li.querySelector(".plugin-title").textContent.trim(),
+        lang: meta[0] || "",
+        version: meta[1] || "",
+        size: meta[2] || "",
+        adult: li.dataset.adult === "true",
+        from: REPO_NAME,
+        shortcode: REPO_SHORTCODE,
+        desc: li.querySelector(".plugin-desc")?.textContent.trim() || "",
+        installed: li.dataset.installed === "true",
+      };
+    }
+
+    // Restore star state from Fav storage
+    const favIds = new Set(loadFavs().map((p) => p.id));
+    document.querySelectorAll(".plugin").forEach((li) => {
+      const btn = li.querySelector(".icon-btn.fav");
+      if (!btn) return;
+      const on = favIds.has(li.dataset.pluginId);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+
+    document.querySelectorAll(".icon-btn.fav").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const li = btn.closest(".plugin");
+        const on = btn.getAttribute("aria-pressed") === "true";
+        const next = !on;
+        btn.setAttribute("aria-pressed", next ? "true" : "false");
+
+        let favs = loadFavs();
+        if (next) {
+          const entry = pluginFromRow(li);
+          favs = favs.filter((p) => p.id !== entry.id).concat(entry);
+        } else {
+          favs = favs.filter((p) => p.id !== li.dataset.pluginId);
+        }
+        saveFavs(favs);
+      });
+    });
+  </script>
+</body>
+</html>

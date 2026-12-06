@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enzone — Favourites</title>
+  <style>
+    /* ===== Theme — edit freely ===== */
+    :root {
+      --color-primary: #3d50fa;
+      --bg-gray: #2b2c30;
+      --bg-black: #111111;
+      --bg-icon: #1c1c20;
+      --bg-box: #161616;
+      --text: #e9eaee;
+      --text-gray: #9ba0a4;
+      --fav: #f5c542;
+      --adult: #ff6b81;
+      --page: #0a0a0c;
+      --phone-w: 390px;
+      --phone-h: 780px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 0%, #1a1f4a 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 100%, #2a1530 0%, transparent 40%),
+        var(--page);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      gap: 20px;
+    }
+
+    header { text-align: center; max-width: 640px; }
+    header h1 { font-size: 1.35rem; font-weight: 650; letter-spacing: -0.02em; }
+    header p { margin-top: 6px; color: var(--text-gray); font-size: 0.9rem; line-height: 1.4; }
+    header a { color: var(--fav); }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .controls button {
+      border: 1px solid #444;
+      background: #1c1c1c;
+      color: #ddd;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .controls button:hover { background: #2a2a2a; }
+
+    .phone {
+      width: var(--phone-w);
+      max-width: 100%;
+      height: var(--phone-h);
+      background: var(--bg-black);
+      border-radius: 36px;
+      border: 3px solid #3a3b40;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .notch {
+      height: 28px;
+      background: var(--bg-black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .notch span {
+      width: 96px;
+      height: 10px;
+      background: #000;
+      border-radius: 999px;
+    }
+
+    .screen {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-black);
+      min-height: 0;
+    }
+
+    .appbar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 4px 8px 6px;
+      background: var(--bg-gray);
+      min-height: 52px;
+      flex-shrink: 0;
+    }
+    .appbar h2 {
+      flex: 1;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding-inline: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
+    .icon-btn:hover { background: rgba(233, 234, 238, 0.08); }
+
+    .body {
+      flex: 1;
+      overflow: auto;
+      min-height: 0;
+      padding-bottom: 8px;
+    }
+
+    .search-bar {
+      margin: 12px 12px 8px;
+      height: 40px;
+      border-radius: 20px;
+      background: #303135;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--text-gray);
+      font-size: 0.9rem;
+    }
+    .search-bar svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
+    .search-bar input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+    }
+    .search-bar input::placeholder { color: var(--text-gray); }
+
+    /* ===== Empty state — edit this block for empty Fav look ===== */
+    .empty-fav {
+      display: none;
+      padding: 48px 28px;
+      text-align: center;
+    }
+    body[data-empty="true"] .empty-fav { display: block; }
+    body[data-empty="true"] .plugin-list { display: none; }
+
+    .empty-fav .star {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      color: var(--fav);
+      opacity: 0.55;
+    }
+    .empty-fav .star svg { width: 48px; height: 48px; fill: currentColor; }
+    .empty-fav h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .empty-fav p {
+      color: var(--text-gray);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    /* ===== Fav plugin list — edit layout/styles here ===== */
+    .plugin-list { list-style: none; }
+
+    .plugin {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 10px 12px 14px;
+      border-bottom: 1px solid #1c1c20;
+    }
+    .plugin:hover { background: rgba(233, 234, 238, 0.04); }
+
+    .plugin-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-icon);
+      display: grid;
+      place-items: center;
+      margin-top: 2px;
+    }
+    .plugin-icon svg { width: 22px; height: 22px; fill: var(--text); }
+
+    .plugin-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+    .plugin-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--text-gray);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+    .plugin-meta .from { color: var(--fav); }
+    .plugin-meta .adult { color: var(--adult); }
+    .plugin-desc {
+      color: var(--text-gray);
+      font-size: 0.75rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .plugin-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-top: -2px;
+    }
+    /* Shortcode pin — left of fav star; edit look here */
+    .repo-pin {
+      display: inline-flex;
+      align-items: center;
+      max-width: 72px;
+      padding: 3px 8px;
+      margin-right: 2px;
+      border-radius: 999px;
+      border: 1px solid #3a3b40;
+      background: var(--bg-box);
+      color: var(--text-gray);
+      font-size: 0.65rem;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .cf-pin {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      margin-right: 2px;
+      border-radius: 999px;
+      background: #e67e22;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .test-pill {
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: #22a06b;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .test-pill:hover { filter: brightness(1.08); }
+    .test-pill.running { opacity: 0.75; pointer-events: none; }
+    .icon-btn.fav { color: var(--fav); }
+    .icon-btn.fav[aria-pressed="false"] { color: var(--text-gray); }
+
+    .bottombar {
+      flex-shrink: 0;
+      background: var(--bg-gray);
+      padding: 10px 12px 14px;
+      border-top: 1px solid #3a3b40;
+    }
+    .bottombar .label { font-size: 0.9rem; margin-bottom: 6px; }
+    .bottombar .count {
+      color: var(--text-gray);
+      font-size: 0.78rem;
+    }
+    .bottombar .count strong { color: var(--fav); font-weight: 600; }
+
+    /* Install-all confirm dialog */
+    .dialog-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      place-items: center;
+      z-index: 5;
+      padding: 24px;
+    }
+    .dialog-backdrop.open { display: grid; }
+    .dialog {
+      width: 100%;
+      background: var(--bg-black);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #333;
+    }
+    .dialog h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .dialog p { color: var(--text-gray); font-size: 0.88rem; line-height: 1.4; margin-bottom: 16px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .dialog-actions button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text);
+    }
+    .dialog-actions .primary {
+      background: var(--bg-gray);
+      font-weight: 500;
+    }
+
+    .note {
+      max-width: 640px;
+      color: var(--text-gray);
+      font-size: 0.82rem;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .note code { background: #222; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body data-empty="false">
+
+  <header>
+    <h1>Favourites (Fav) screen</h1>
+    <p>
+      Opens from the <strong>Fav</strong> repo on Extensions. Starts empty; starred plugins appear here for bulk install.
+      Edit this file to change how favourites look.
+      Linked from <a href="./index.html">repo plugins</a> / <a href="../extensions-screen.html">extensions list</a>.
+    </p>
+  </header>
+
+  <div class="controls">
+    <button type="button" id="toggle-empty">Toggle empty / with favs</button>
+    <button type="button" id="seed-sample">Load sample favs</button>
+    <button type="button" id="clear-favs">Clear favs</button>
+  </div>
+
+  <div class="phone" id="phone">
+    <div class="notch"><span></span></div>
+
+    <section class="screen" id="screen-fav">
+      <div class="appbar">
+        <a class="icon-btn" href="../extensions-screen.html" aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </a>
+        <h2>Fav</h2>
+        <button class="test-pill" type="button" id="btn-cf-test" title="Test favourites for Cloudflare">Test</button>
+        <button class="icon-btn" type="button" id="btn-install-all-top" aria-label="Install all favourites">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+        </button>
+        <button class="icon-btn" type="button" id="btn-delete-all" aria-label="Delete favourite plugins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>
+        </button>
+      </div>
+
+      <div class="body">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input type="search" id="fav-search" placeholder="Search favourites…" aria-label="Search favourites" />
+        </div>
+
+        <!-- EMPTY: edit copy / layout here -->
+        <div class="empty-fav" id="empty-fav">
+          <div class="star" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          </div>
+          <h3>No favourites yet</h3>
+          <p>Star plugins in any repository. They’ll show up here so you can install all your favourites in one go.</p>
+        </div>
+
+        <!-- LIST: edit these rows / CSS (.plugin*) to change fav display -->
+        <ul class="plugin-list" id="fav-list">
+          <li class="plugin" data-id="cinezone">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">CineZone</div>
+              <div class="plugin-meta">
+                <span>🇬🇧 en</span><span>v15</span><span>1.2 MB</span>
+                <span class="from">Cloudstream providers</span>
+              </div>
+              <div class="plugin-desc">Movies and TV series provider with multi-language support.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <span class="repo-pin" title="Cloudstream providers repository">cspr</span>
+              <button class="icon-btn fav" type="button" aria-label="Remove favourite" aria-pressed="true" data-unfav="cinezone">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Delete plugin">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-id="aniworld">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">AniWorld</div>
+              <div class="plugin-meta">
+                <span>🇩🇪 de</span><span>v8</span><span>840 KB</span>
+                <span class="from">German providers</span>
+              </div>
+              <div class="plugin-desc">German anime streaming extension.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <span class="repo-pin" title="German providers repository">gpr</span>
+              <button class="icon-btn fav" type="button" aria-label="Remove favourite" aria-pressed="true" data-unfav="aniworld">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-id="dramacool">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">DramaCool</div>
+              <div class="plugin-meta">
+                <span>🇰🇷 ko</span><span>v22</span><span>1.0 MB</span>
+                <span class="from">Cloudstream providers</span>
+              </div>
+              <div class="plugin-desc">Asian dramas, K-dramas, and Chinese series.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <span class="repo-pin" title="Cloudstream providers repository">cspr</span>
+              <button class="icon-btn fav" type="button" aria-label="Remove favourite" aria-pressed="true" data-unfav="dramacool">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Delete plugin">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+              </button>
+            </div>
+          </li>
+          <li class="plugin" data-id="dopebox">
+            <div class="plugin-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            </div>
+            <div>
+              <div class="plugin-title">Dopebox</div>
+              <div class="plugin-meta">
+                <span>🇺🇸 en</span><span>v31</span><span>1.4 MB</span>
+                <span class="from">Cloudstream providers</span>
+              </div>
+              <div class="plugin-desc">Movies, shows, and anime mirror provider.</div>
+            </div>
+            <div class="plugin-actions">
+              <span class="cf-pin" hidden>cloudflare</span>
+              <span class="repo-pin" title="Cloudstream providers repository">cspr</span>
+              <button class="icon-btn fav" type="button" aria-label="Remove favourite" aria-pressed="true" data-unfav="dopebox">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              </button>
+              <button class="icon-btn" type="button" aria-label="Download">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/></svg>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bottombar">
+        <div class="label">Favourites</div>
+        <div class="count" id="fav-count"><strong>4</strong> saved · 2 installed · bulk install / delete</div>
+      </div>
+    </section>
+
+    <div class="dialog-backdrop" id="dialog-install" role="dialog" aria-modal="true">
+      <div class="dialog">
+        <h3>Install all favourites?</h3>
+        <p id="install-copy">This will download every plugin in Fav that isn’t installed yet.</p>
+        <div class="dialog-actions">
+          <button type="button" data-close="dialog-install">Cancel</button>
+          <button type="button" class="primary" data-close="dialog-install">Install all</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-backdrop" id="dialog-delete" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="dialog">
+        <h3 id="delete-title">Delete Files</h3>
+        <p id="delete-copy">This will delete all installed favourite plugins (same as delete-sweep on other repos). Favourites stay starred.</p>
+        <div class="dialog-actions">
+          <button type="button" data-close="dialog-delete">Cancel</button>
+          <button type="button" class="primary" id="confirm-delete-all">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    Data key: <code>enzone.favPlugins</code> in localStorage. Star plugins on
+    <code>ui/index.html</code> to populate this list, or use “Load sample favs”.
+  </p>
+
+  <script>
+    const STORAGE_KEY = "enzone.favPlugins";
+
+    const SAMPLE_FAVS = [
+      {
+        id: "cinezone",
+        name: "CineZone",
+        lang: "🇬🇧 en",
+        version: "v15",
+        size: "1.2 MB",
+        from: "Cloudstream providers",
+        shortcode: "cspr",
+        desc: "Movies and TV series provider with multi-language support.",
+        installed: true,
+        cloudflare: false,
+      },
+      {
+        id: "aniworld",
+        name: "AniWorld",
+        lang: "🇩🇪 de",
+        version: "v8",
+        size: "840 KB",
+        from: "German providers",
+        shortcode: "gpr",
+        desc: "German anime streaming extension.",
+        installed: false,
+        cloudflare: false,
+      },
+      {
+        id: "dramacool",
+        name: "DramaCool",
+        lang: "🇰🇷 ko",
+        version: "v22",
+        size: "1.0 MB",
+        from: "Cloudstream providers",
+        shortcode: "cspr",
+        desc: "Asian dramas, K-dramas, and Chinese series.",
+        installed: true,
+        cloudflare: false,
+      },
+      {
+        id: "dopebox",
+        name: "Dopebox",
+        lang: "🇺🇸 en",
+        version: "v31",
+        size: "1.4 MB",
+        from: "Cloudstream providers",
+        shortcode: "cspr",
+        desc: "Movies, shows, and anime mirror provider.",
+        installed: false,
+        cloudflare: false,
+      },
+    ];
+
+    const CF_SAMPLE_IDS = new Set(["cinezone", "dramacool", "dopebox"]);
+    const CF_KEY = "enzone.cloudflarePlugins";
+
+    function loadCfFlags() {
+      try { return new Set(JSON.parse(localStorage.getItem(CF_KEY) || "[]")); } catch { return new Set(); }
+    }
+    function saveCfFlags(set) {
+      localStorage.setItem(CF_KEY, JSON.stringify([...set]));
+    }
+
+    function loadFavs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavs(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function pluginIcon() {
+      return `<svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>`;
+    }
+
+    /** Edit this template to change how each fav row displays */
+    function renderFavRow(p) {
+      const actionLabel = p.installed ? "Delete plugin" : "Download";
+      const actionSvg = p.installed
+        ? `<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>`
+        : `<path d="M12 4a8 8 0 1 0 .001 16.001A8 8 0 0 0 12 4zm0 14.5A6.5 6.5 0 1 1 18.5 12 6.51 6.51 0 0 1 12 18.5zM11.25 15h1.5v-3H15l-3-3-3 3h2.25z"/>`;
+      const adult = p.adult ? `<span class="adult">18+</span>` : "";
+
+      return `
+        <li class="plugin" data-id="${p.id}">
+          <div class="plugin-icon" aria-hidden="true">${pluginIcon()}</div>
+          <div>
+            <div class="plugin-title">${p.name}</div>
+            <div class="plugin-meta">
+              <span>${p.lang || ""}</span>
+              <span>${p.version || ""}</span>
+              <span>${p.size || ""}</span>
+              ${adult}
+              <span class="from">${p.from || "Favourite"}</span>
+            </div>
+            <div class="plugin-desc">${p.desc || ""}</div>
+          </div>
+          <div class="plugin-actions">
+            ${p.cloudflare ? `<span class="cf-pin">cloudflare</span>` : ""}
+            <span class="repo-pin" title="${p.from || "Repository"}">${p.shortcode || "?"}</span>
+            <button class="icon-btn fav" type="button" aria-label="Remove favourite" aria-pressed="true" data-unfav="${p.id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            </button>
+            <button class="icon-btn" type="button" aria-label="${actionLabel}">
+              <svg viewBox="0 0 24 24" aria-hidden="true">${actionSvg}</svg>
+            </button>
+          </div>
+        </li>
+      `;
+    }
+
+    function refresh() {
+      let list = loadFavs();
+      if (!list.length) {
+        list = SAMPLE_FAVS.slice();
+        saveFavs(list);
+      }
+      const cfFlags = loadCfFlags();
+      list = list.map((p) => ({ ...p, cloudflare: cfFlags.has(p.id) || !!p.cloudflare }));
+
+      const q = (document.getElementById("fav-search").value || "").trim().toLowerCase();
+      const filtered = q
+        ? list.filter((p) =>
+            [p.name, p.from, p.desc, p.lang].join(" ").toLowerCase().includes(q)
+          )
+        : list;
+
+      document.body.dataset.empty = list.length === 0 ? "true" : "false";
+      // Keep static sample markup if JS rebuild fails; otherwise render from data
+      try {
+        document.getElementById("fav-list").innerHTML = filtered.map(renderFavRow).join("");
+      } catch (e) {
+        console.error(e);
+      }
+      const installed = list.filter((p) => p.installed).length;
+      document.getElementById("fav-count").innerHTML =
+        `<strong>${list.length}</strong> saved · ${installed} installed · bulk install / delete`;
+      const installEl = document.getElementById("install-copy");
+      const deleteEl = document.getElementById("delete-copy");
+      if (installEl) {
+        installEl.textContent =
+          list.length === 0
+            ? "No favourites to install."
+            : `This will download every plugin in Fav that is not installed yet (${list.filter((p) => !p.installed).length} pending of ${list.length}).`;
+      }
+      if (deleteEl) {
+        deleteEl.textContent =
+          installed === 0
+            ? "No installed favourite plugins to delete."
+            : `This will delete all installed favourite plugins (${installed} of ${list.length}). Favourites stay starred.`;
+      }
+    }
+
+    document.getElementById("fav-list").addEventListener("click", (e) => {
+      const unfav = e.target.closest("[data-unfav]");
+      if (!unfav) return;
+      const id = unfav.dataset.unfav;
+      saveFavs(loadFavs().filter((p) => p.id !== id));
+      refresh();
+    });
+
+    document.getElementById("fav-search").addEventListener("input", refresh);
+
+    document.getElementById("toggle-empty").addEventListener("click", () => {
+      if (document.body.dataset.empty === "true") {
+        saveFavs(SAMPLE_FAVS);
+      } else {
+        saveFavs([]);
+      }
+      refresh();
+    });
+
+    document.getElementById("seed-sample").addEventListener("click", () => {
+      saveFavs(SAMPLE_FAVS);
+      refresh();
+    });
+
+    document.getElementById("clear-favs").addEventListener("click", () => {
+      saveFavs([]);
+      refresh();
+    });
+
+    function openInstall() {
+      if (loadFavs().length === 0) return;
+      document.getElementById("dialog-install").classList.add("open");
+    }
+
+    function openDelete() {
+      if (!loadFavs().some((p) => p.installed)) return;
+      document.getElementById("dialog-delete").classList.add("open");
+    }
+
+    document.getElementById("btn-install-all-top").addEventListener("click", openInstall);
+    document.getElementById("btn-delete-all").addEventListener("click", openDelete);
+
+    document.getElementById("btn-cf-test").addEventListener("click", () => {
+      const btn = document.getElementById("btn-cf-test");
+      btn.classList.add("running");
+      btn.textContent = "Testing…";
+      setTimeout(() => {
+        const flags = loadCfFlags();
+        loadFavs().forEach((p) => {
+          if (CF_SAMPLE_IDS.has(p.id)) flags.add(p.id);
+        });
+        saveCfFlags(flags);
+        btn.classList.remove("running");
+        btn.textContent = "Test";
+        refresh();
+      }, 700);
+    });
+
+    document.getElementById("confirm-delete-all").addEventListener("click", () => {
+      saveFavs(loadFavs().map((p) => ({ ...p, installed: false })));
+      document.getElementById("dialog-delete").classList.remove("open");
+      refresh();
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".dialog-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Seed sample favourites for editing / preview
+    saveFavs(SAMPLE_FAVS);
+    refresh();
+  </script>
+</body>
+</html>

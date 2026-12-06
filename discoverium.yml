@@ -1,0 +1,8 @@
+app:
+  name: Enzone
+  authors: krish
+  category: entertainment
+  description: Android app for streaming and downloading media (Enzone fork).
+  icon: branding/enzone-logo-transparent.png
+  releases:
+    url: local

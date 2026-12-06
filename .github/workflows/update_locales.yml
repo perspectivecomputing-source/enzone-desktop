@@ -1,0 +1,36 @@
+name: Fix locale issues
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '**.xml'
+  workflow_dispatch:
+
+concurrency:
+  group: "locale"
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Install dependencies
+      run: pip3 install lxml requests
+
+    - name: Edit files
+      run: python3 .github/locales.py
+
+    - name: Commit to the repo
+      run: |
+        git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git config --local user.name "github-actions[bot]"
+        git add .
+        # "echo" returns true so the build succeeds, even if no changed files
+        git commit -m 'chore(locales): fix locale issues' || echo
+        git push

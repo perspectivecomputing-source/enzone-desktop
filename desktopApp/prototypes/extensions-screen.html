@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enzone · Extensions (prototype)</title>
+  <style>
+    :root {
+      --bg: #000;
+      --sidebar: #0a0a0a;
+      --card: #141414;
+      --elevated: #1a1a1a;
+      --border: #333;
+      --text: #fff;
+      --muted: #9ca3af;
+      --muted2: #d1d5db;
+      --sidebar-w: 72px;
+      --pill: 999px;
+      --card-r: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: #1c1c1c;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .window {
+      width: min(1180px, 100%);
+      height: min(760px, 92vh);
+      background: var(--bg);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      box-shadow: 0 24px 80px rgba(0,0,0,.55);
+      border: 1px solid #222;
+      position: relative;
+    }
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 52px 0 20px;
+      gap: 8px;
+      flex-shrink: 0;
+      border-right: 1px solid #111;
+    }
+    .traffic {
+      position: absolute; top: 14px; left: 18px;
+      display: flex; gap: 7px; z-index: 5;
+    }
+    .traffic span { width: 12px; height: 12px; border-radius: 50%; background: #333; }
+    .nav-btn {
+      width: 44px; height: 44px; border-radius: 12px; border: none;
+      background: transparent; color: #808080; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .nav-btn.active { background: rgba(255,255,255,.12); color: #fff; }
+    .nav-btn svg { width: 22px; height: 22px; fill: currentColor; }
+    .sidebar .spacer { flex: 1; }
+
+    .main {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column;
+      padding: 20px 24px 24px;
+      position: relative;
+    }
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .pills { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
+    .pill {
+      border: none; border-radius: var(--pill);
+      padding: 9px 16px; font-size: 14px; font-weight: 500;
+      cursor: pointer; background: var(--elevated); color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.active { background: #fff; color: #000; font-weight: 600; }
+    .pill.outline {
+      background: var(--card); color: #fff;
+      border: 1px solid var(--border);
+    }
+
+    .content { flex: 1; overflow: auto; min-height: 0; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .intro {
+      color: var(--muted2);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      max-width: 720px;
+    }
+    .intro strong { color: #fff; font-weight: 600; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--card-r);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tile {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: var(--elevated);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      border: none;
+      color: #fff;
+      padding: 0;
+    }
+    .tile svg { width: 22px; height: 22px; fill: currentColor; }
+    .tile.openable { cursor: pointer; }
+    .tile.openable:hover { background: #242424; }
+
+    .meta { flex: 1; min-width: 0; }
+    .meta.openable { cursor: pointer; }
+    .meta .name { font-weight: 700; font-size: 15px; }
+    .meta .sub {
+      color: var(--muted2); font-size: 12px; margin-top: 2px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .meta .tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--muted);
+      background: var(--elevated);
+      padding: 3px 8px;
+      border-radius: var(--pill);
+    }
+
+    .btn {
+      border: none; border-radius: var(--pill);
+      padding: 8px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn.primary { background: #fff; color: #000; }
+    .btn.primary:disabled { opacity: .4; cursor: default; }
+    .btn.ghost { background: transparent; color: #f87171; font-weight: 500; }
+    .btn.quiet {
+      background: transparent; color: var(--muted2); font-weight: 500;
+      border: 1px solid #2a2a2a;
+    }
+
+    .icon-btn {
+      width: 36px; height: 36px; border: none; border-radius: 10px;
+      background: transparent; color: #fff; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,.08); }
+    .icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .installed-label {
+      color: var(--muted); font-size: 13px; font-weight: 500; margin-right: 4px;
+    }
+
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; gap: 12px;
+    }
+    .section-head h2 { font-size: 16px; font-weight: 600; }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .breadcrumb .back {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--elevated); color: #fff; border: none;
+      border-radius: var(--pill); padding: 8px 14px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .breadcrumb .back svg { width: 16px; height: 16px; fill: currentColor; }
+    .breadcrumb .title { font-size: 16px; font-weight: 600; }
+
+    .row-field {
+      display: flex; gap: 12px; margin-bottom: 12px; align-items: center;
+    }
+    input[type="text"] {
+      flex: 1; background: var(--card); border: 1px solid #2a2a2a;
+      border-radius: 999px; padding: 12px 18px; color: #fff;
+      font-size: 14px; outline: none;
+    }
+    input[type="text"]::placeholder { color: var(--muted); }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #fff; }
+    .hint { color: var(--muted2); font-size: 13px; margin-bottom: 12px; }
+
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.55);
+      display: none; place-items: center;
+      z-index: 10; padding: 24px;
+    }
+    .overlay.open { display: grid; }
+    .dialog {
+      width: min(480px, 100%);
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #2a2a2a;
+      max-height: min(520px, 80%);
+      overflow: auto;
+    }
+    .dialog h3 { font-size: 18px; margin-bottom: 8px; }
+    .dialog p { color: var(--muted2); font-size: 13px; margin-bottom: 14px; line-height: 1.4; }
+    .dialog-actions {
+      display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;
+    }
+    .link {
+      background: none; border: none; color: #fff;
+      cursor: pointer; font-size: 13px; padding: 0; margin-bottom: 10px;
+    }
+    .shortcode-group { margin-top: 12px; }
+    .shortcode-group .label {
+      color: var(--muted); font-size: 11px; font-weight: 700;
+      letter-spacing: .04em; margin-bottom: 6px;
+    }
+    .shortcode-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid #222;
+    }
+    .shortcode-row .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; flex: 1;
+    }
+    .shortcode-row .desc { color: var(--muted); font-size: 12px; flex: 1.2; }
+
+    .proto-banner {
+      position: fixed; left: 16px; bottom: 16px;
+      background: #fff; color: #000;
+      font-size: 12px; font-weight: 600;
+      padding: 8px 12px; border-radius: 8px; z-index: 50;
+      box-shadow: 0 4px 16px rgba(0,0,0,.3);
+      max-width: 420px; line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-banner">
+    PROTOTYPE · Extensions = repositories · Plugins = site providers inside a repository
+  </div>
+
+  <div class="window" id="app">
+    <div class="traffic"><span></span><span></span><span></span></div>
+
+    <aside class="sidebar">
+      <button class="nav-btn" title="Home"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+      <button class="nav-btn" title="Search"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+      <button class="nav-btn" title="Library"><svg viewBox="0 0 24 24"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3z"/></svg></button>
+      <button class="nav-btn" title="Downloads"><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg></button>
+      <div class="spacer"></div>
+      <button class="nav-btn active" title="Settings / Extensions"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.58.23-1.12.54-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.86 14.5a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.4 1.04.71 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.58-.23 1.12-.54 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button class="icon-btn" id="btn-back" title="Back" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <div class="pills" id="tabs">
+          <button class="pill active" data-tab="repositories">Repositories</button>
+          <button class="pill" data-tab="installed">Installed</button>
+        </div>
+        <button class="pill outline" id="btn-shortcodes">Shortcodes</button>
+      </div>
+
+      <div class="content">
+        <!-- Repositories (extensions) -->
+        <section class="panel active" id="panel-repositories">
+          <div class="row-field">
+            <input type="text" id="repo-url" placeholder="Repository JSON URL or shortcode" />
+            <button class="btn primary" id="btn-add-repo">Add repository</button>
+          </div>
+          <p class="hint" id="repo-status"></p>
+          <div class="list" id="repos-list"></div>
+        </section>
+
+        <!-- Plugins inside an open repository -->
+        <section class="panel" id="panel-plugins">
+          <div class="section-head">
+            <h2 id="plugins-repo-title">Repository</h2>
+          </div>
+          <div class="list" id="plugins-list"></div>
+        </section>
+
+        <!-- Installed plugins -->
+        <section class="panel" id="panel-installed">
+          <p class="intro">
+            Plugins you’ve downloaded. Each one is a site provider from a repository.
+          </p>
+          <div class="section-head">
+            <h2 id="installed-count">Installed plugins (0)</h2>
+            <button class="btn primary" id="btn-uninstall-selected" disabled>Uninstall selected (0)</button>
+          </div>
+          <div class="list" id="installed-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <div class="overlay" id="overlay-shortcodes">
+      <div class="dialog">
+        <h3>Shortcodes</h3>
+        <p>Add a community repository by shortcode. Same as pasting its repo.json URL.</p>
+        <button class="link" type="button">List of extensions ↗</button>
+        <div id="shortcodes-body"></div>
+        <div class="dialog-actions">
+          <button class="pill outline" id="close-shortcodes" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // CloudStream model:
+    // Repository (extension) → repo.json → pluginLists[] → plugins.json → SitePlugin (.cs3)
+    const state = {
+      view: "repositories", // repositories | plugins | installed
+      openRepo: null,
+      plugins: [
+        { id: "mega", name: "MegaProvider", version: 2, repo: "Mega repository", installed: true, lang: "en" },
+        { id: "hex", name: "Hexa", version: 5, repo: "Phisher", installed: false, lang: "en" },
+        { id: "ani", name: "AnimeWorld", version: 12, repo: "Mega repository", installed: false, lang: "it" },
+        { id: "flix", name: "FlixHQ", version: 3, repo: "Dopeflix", installed: true, lang: "en" },
+        { id: "sflix", name: "SFlix", version: 1, repo: "Dopeflix", installed: false, lang: "en" },
+        { id: "gogo", name: "GogoAnime", version: 8, repo: "Phisher", installed: false, lang: "en" },
+      ],
+      repos: [
+        { name: "Mega repository", url: "https://raw.githubusercontent.com/example/mega/main/repo.json", description: "Large multi-site catalog" },
+        { name: "Phisher", url: "https://raw.githubusercontent.com/example/phisher/main/repo.json", description: "Anime-focused providers" },
+        { name: "Dopeflix", url: "https://raw.githubusercontent.com/example/dopeflix/main/repo.json", description: "Movies & TV mirrors" },
+      ],
+      selected: new Set(),
+    };
+
+    const icons = {
+      repository: `<svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>`,
+      plugin: `<svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>`,
+      trash: `<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>`,
+    };
+
+    function showView(view) {
+      state.view = view;
+      document.querySelectorAll("#tabs .pill").forEach((b) => {
+        const tab = b.dataset.tab;
+        b.classList.toggle("active", (view === "plugins" ? "repositories" : view) === tab);
+      });
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.getElementById(`panel-${view}`).classList.add("active");
+      render();
+    }
+
+    function openRepository(name) {
+      state.openRepo = name;
+      showView("plugins");
+    }
+
+    document.querySelectorAll("#tabs .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.openRepo = null;
+        showView(btn.dataset.tab);
+      });
+    });
+
+    const shortOverlay = document.getElementById("overlay-shortcodes");
+    document.getElementById("btn-shortcodes").onclick = () => {
+      renderShortcodes();
+      shortOverlay.classList.add("open");
+    };
+    document.getElementById("close-shortcodes").onclick = () => shortOverlay.classList.remove("open");
+    shortOverlay.addEventListener("click", (e) => {
+      if (e.target === shortOverlay) shortOverlay.classList.remove("open");
+    });
+
+    document.getElementById("btn-add-repo").onclick = () => {
+      const input = document.getElementById("repo-url");
+      const v = input.value.trim();
+      if (!v) return;
+      const name = v.match(/^[a-z0-9_-]+$/i)
+        ? v
+        : (v.split("/").filter(Boolean).slice(-2, -1)[0] || "Repository");
+      state.repos.push({
+        name,
+        url: v.startsWith("http") ? v : `https://example.com/${v}/repo.json`,
+        description: "Added from URL / shortcode",
+      });
+      input.value = "";
+      document.getElementById("repo-status").textContent = `Added repository “${name}”. Open it to install plugins.`;
+      render();
+    };
+
+    document.getElementById("btn-uninstall-selected").onclick = () => {
+      state.plugins.forEach((p) => {
+        if (state.selected.has(p.id)) p.installed = false;
+      });
+      state.selected.clear();
+      render();
+    };
+
+    document.getElementById("btn-back").onclick = () => {
+      if (state.view === "plugins") {
+        state.openRepo = null;
+        showView("repositories");
+      }
+    };
+
+    function renderRepos() {
+      const el = document.getElementById("repos-list");
+      if (!state.repos.length) {
+        el.innerHTML = `<p class="hint">No repositories yet. Add a repo.json URL or use Shortcodes — same as CloudStream extensions.</p>`;
+        return;
+      }
+      el.innerHTML = state.repos.map((r, i) => {
+        const count = state.plugins.filter((p) => p.repo === r.name).length;
+        const installed = state.plugins.filter((p) => p.repo === r.name && p.installed).length;
+        return `
+          <div class="card" data-idx="${i}" data-name="${r.name}">
+            <button type="button" class="tile openable" data-action="open" title="Open repository" aria-label="Open ${r.name}">
+              ${icons.repository}
+            </button>
+            <div class="meta openable" data-action="open">
+              <div class="name">${r.name}</div>
+              <div class="sub">${r.description || r.url}</div>
+              <span class="tag">${count} plugins · ${installed} installed</span>
+            </div>
+            <button class="btn primary" data-action="open">Open</button>
+            <button class="btn ghost" data-action="remove">Remove</button>
+          </div>`;
+      }).join("");
+
+      el.querySelectorAll("[data-action=open]").forEach((node) => {
+        node.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openRepository(node.closest(".card").dataset.name);
+        });
+      });
+      el.querySelectorAll("[data-action=remove]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = +btn.closest(".card").dataset.idx;
+          const name = state.repos[idx].name;
+          state.repos.splice(idx, 1);
+          state.plugins.forEach((p) => {
+            if (p.repo === name) p.installed = false;
+          });
+          render();
+        });
+      });
+    }
+
+    function renderPlugins() {
+      const repo = state.openRepo;
+      document.getElementById("plugins-repo-title").textContent = repo || "Repository";
+      const list = state.plugins.filter((p) => p.repo === repo);
+      const el = document.getElementById("plugins-list");
+      if (!list.length) {
+        el.innerHTML = `<p class="hint">No plugins found in this repository.</p>`;
+        return;
+      }
+      el.innerHTML = list.map((p) => `
+        <div class="card" data-id="${p.id}">
+          <div class="tile">${icons.plugin}</div>
+          <div class="meta">
+            <div class="name">${p.name}</div>
+            <div class="sub">v${p.version} · ${p.lang || "—"} · site provider</div>
+          </div>
+          ${p.installed
+            ? `<span class="installed-label">Installed</span>
+               <button class="icon-btn" data-action="uninstall" title="Uninstall">${icons.trash}</button>`
+            : `<button class="btn primary" data-action="install">Install</button>`
+          }
+        </div>
+      `).join("");
+
+      el.querySelectorAll("[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const plugin = state.plugins.find((x) => x.id === btn.closest(".card").dataset.id);
+          if (!plugin) return;
+          plugin.installed = btn.dataset.action === "install";
+          render();
+        });
+      });
+    }
+
+    function renderInstalled() {
+      const installed = state.plugins.filter((p) => p.installed);
+      document.getElementById("installed-count").textContent = `Installed plugins (${installed.length})`;
+      const bulk = document.getElementById("btn-uninstall-selected");
+      bulk.disabled = state.selected.size === 0;
+      bulk.textContent = `Uninstall selected (${state.selected.size})`;
+
+      const el = document.getElementById("installed-list");
+      if (!installed.length) {
+        el.innerHTML = `<p class="hint">Nothing installed yet. Open a repository and install plugins (site providers).</p>`;
+        return;
+      }
+      el.innerHTML = installed.map((p) => `
+        <div class="card" data-id="${p.id}">
+          <input type="checkbox" ${state.selected.has(p.id) ? "checked" : ""} data-action="toggle" />
+          <div class="tile">${icons.plugin}</div>
+          <div class="meta">
+            <div class="name">${p.name}</div>
+            <div class="sub">v${p.version} · from ${p.repo}</div>
+          </div>
+          <button class="icon-btn" data-action="uninstall" title="Uninstall">${icons.trash}</button>
+        </div>
+      `).join("");
+
+      el.querySelectorAll("[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.closest(".card").dataset.id;
+          if (btn.dataset.action === "toggle") {
+            if (btn.checked) state.selected.add(id); else state.selected.delete(id);
+            renderInstalled();
+            return;
+          }
+          const plugin = state.plugins.find((x) => x.id === id);
+          if (plugin) plugin.installed = false;
+          state.selected.delete(id);
+          render();
+        });
+      });
+    }
+
+    function renderShortcodes() {
+      const groups = [
+        {
+          title: "Popular",
+          items: [
+            { code: "megarepo", desc: "Mega repository" },
+            { code: "phisher", desc: "Phisher providers" },
+            { code: "dopeflix", desc: "Dopeflix" },
+          ],
+        },
+        {
+          title: "Community",
+          items: [
+            { code: "hexated", desc: "Hexated" },
+            { code: "storm", desc: "Storm" },
+          ],
+        },
+      ];
+      const body = document.getElementById("shortcodes-body");
+      body.innerHTML = groups.map((g) => `
+        <div class="shortcode-group">
+          <div class="label">${g.title.toUpperCase()}</div>
+          ${g.items.map((s) => `
+            <div class="shortcode-row">
+              <div class="code">${s.code}</div>
+              <div class="desc">${s.desc}</div>
+              <button class="btn primary" data-code="${s.code}" data-desc="${s.desc}" style="padding:6px 12px;font-size:12px;">Add</button>
+              <button class="pill outline" data-copy="${s.code}" style="padding:6px 12px;font-size:12px;">Copy</button>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+
+      body.querySelectorAll("[data-code]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.repos.push({
+            name: btn.dataset.desc,
+            url: `https://example.com/${btn.dataset.code}/repo.json`,
+            description: "Added from shortcode",
+          });
+          shortOverlay.classList.remove("open");
+          showView("repositories");
+        });
+      });
+      body.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copy); } catch {}
+          btn.textContent = "Copied";
+          setTimeout(() => (btn.textContent = "Copy"), 900);
+        });
+      });
+    }
+
+    function render() {
+      if (state.view === "repositories") renderRepos();
+      if (state.view === "plugins") renderPlugins();
+      if (state.view === "installed") renderInstalled();
+    }
+
+    render();
+  </script>
+</body>
+</html>
