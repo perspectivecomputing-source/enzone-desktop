@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import com.lagradost.cloudstream3.desktop.ui.components.LibraryCubeIcon
+import com.lagradost.cloudstream3.desktop.ui.components.MaterialSymbols
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
@@ -144,11 +146,9 @@ private fun LeftDock(
             selected = current is Screen.Library,
             onClick = { onNavigate(Screen.Library) }
         ) {
-            Icon(
-                Icons.Default.FavoriteBorder,
+            LibraryCubeIcon(
+                selected = current is Screen.Library,
                 contentDescription = "Library",
-                tint = if (current is Screen.Library) DockAccent else DockIdle,
-                modifier = Modifier.size(22.dp)
             )
         }
         DockNavButton(
@@ -156,7 +156,7 @@ private fun LeftDock(
             onClick = { onNavigate(Screen.Downloads) }
         ) {
             Icon(
-                Icons.Default.Download,
+                MaterialSymbols.ArrowDownwardAlt,
                 contentDescription = "Downloads",
                 tint = if (current is Screen.Downloads) DockAccent else DockIdle,
                 modifier = Modifier.size(22.dp)

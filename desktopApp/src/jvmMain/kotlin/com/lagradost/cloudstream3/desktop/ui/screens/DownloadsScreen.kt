@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.desktop.platform.PlatformPaths
 import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.ui.NavController
+import com.lagradost.cloudstream3.desktop.ui.components.MaterialSymbols
 import java.io.File
 
 @Composable
@@ -28,7 +29,7 @@ fun ComposeDownloadsScreen(@Suppress("UNUSED_PARAMETER") navController: NavContr
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    Icons.Default.Download,
+                    MaterialSymbols.ArrowDownwardAlt,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(48.dp)
