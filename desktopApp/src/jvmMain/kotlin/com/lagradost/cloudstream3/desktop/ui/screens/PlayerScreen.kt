@@ -274,13 +274,9 @@ fun ComposePlayerScreen(
     }
 
     fun selectSubtitle(next: SubtitleSelection) {
+        // Captions are drawn over the video. Do not hand the file to LibVLC:
+        // setSubTitleUri opens it as a media slave and stalls playback for a few seconds.
         subtitleSelection = next
-        when (next) {
-            SubtitleSelection.Off -> controller?.disableSubtitles()
-            is SubtitleSelection.External -> controller?.setSubtitleUri(next.url)
-            is SubtitleSelection.Embedded -> controller?.setSubtitleTrack(next.id)
-        }
-        refreshMediaTracks()
         tracksMenuOpen = false
         bumpInteraction()
     }
@@ -555,13 +551,8 @@ fun ComposePlayerScreen(
         controller = player
         player.setVolumeFraction(volume)
         player.setPlaybackRate(rate)
-        val initialSubs = when (val sel = subtitleSelection) {
-            is SubtitleSelection.External -> listOf(sel.url)
-            else -> emptyList()
-        }
         val start = player.play(
             link = playLink,
-            subtitles = initialSubs,
             history = history,
             onError = { msg ->
                 error = msg
@@ -578,29 +569,7 @@ fun ComposePlayerScreen(
         }
         delay(500)
         refreshMediaTracks()
-        when (val sel = subtitleSelection) {
-            is SubtitleSelection.External -> player.setSubtitleUri(sel.url)
-            is SubtitleSelection.Embedded -> player.setSubtitleTrack(sel.id)
-            SubtitleSelection.Off -> Unit
-        }
         focusRequester.requestFocus()
-    }
-
-    // Sideload provider CC that arrives after playback already started.
-    LaunchedEffect(subtitleSelection, controller) {
-        val player = controller ?: return@LaunchedEffect
-        when (val sel = subtitleSelection) {
-            is SubtitleSelection.External -> {
-                player.setSubtitleUri(sel.url)
-                delay(400)
-                refreshMediaTracks()
-            }
-            is SubtitleSelection.Embedded -> {
-                player.setSubtitleTrack(sel.id)
-                refreshMediaTracks()
-            }
-            SubtitleSelection.Off -> Unit
-        }
     }
 
     // The callback video surface never blends LibVLC subpictures, so captions are drawn from the file.
