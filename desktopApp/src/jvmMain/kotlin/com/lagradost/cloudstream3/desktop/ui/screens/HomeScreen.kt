@@ -332,93 +332,105 @@ private fun PluginSelectPill(
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                     shadowElevation = 12.dp
                 ) {
-                    if (providers.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                "No plugins yet",
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                "Add a repository from Extensions.",
-                                color = Color(0xFF9CA3AF),
-                                fontSize = 10.sp
-                            )
-                            Button(
-                                onClick = {
-                                    expanded = false
-                                    onManageExtensions()
-                                },
-                                modifier = Modifier.fillMaxWidth().height(28.dp),
-                                shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White,
-                                    contentColor = Color.Black
-                                )
+                    Column(Modifier.fillMaxWidth()) {
+                        if (providers.isEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Manage", color = Color.Black, fontSize = 11.sp)
+                                Text(
+                                    "No plugins yet",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    "Add a repository from Extensions.",
+                                    color = Color(0xFF9CA3AF),
+                                    fontSize = 10.sp
+                                )
                             }
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            providers.forEach { provider ->
-                                val selected = provider.name == selectedProviderName
-                                val iconUrl = pluginIcons[provider.name] ?: fuzzyMatchIcon(provider.name)
-                                Surface(
-                                    onClick = {
-                                        onProviderSelected(provider.name)
-                                        expanded = false
-                                    },
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = if (selected) Color.White else Color.Transparent,
-                                    contentColor = if (selected) Color.Black else Color.White
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 228.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                providers.forEach { provider ->
+                                    val selected = provider.name == selectedProviderName
+                                    val iconUrl = pluginIcons[provider.name] ?: fuzzyMatchIcon(provider.name)
+                                    Surface(
+                                        onClick = {
+                                            onProviderSelected(provider.name)
+                                            expanded = false
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (selected) Color.White else Color.Transparent,
+                                        contentColor = if (selected) Color.Black else Color.White
                                     ) {
-                                        if (!iconUrl.isNullOrEmpty()) {
-                                            coil3.compose.AsyncImage(
-                                                model = iconUrl,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(12.dp).clip(RoundedCornerShape(3.dp))
-                                            )
-                                        } else {
-                                            Icon(
-                                                Icons.Default.Apps,
-                                                contentDescription = null,
-                                                tint = if (selected) Color.Black else Color.White,
-                                                modifier = Modifier.size(11.dp)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            if (!iconUrl.isNullOrEmpty()) {
+                                                coil3.compose.AsyncImage(
+                                                    model = iconUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(12.dp).clip(RoundedCornerShape(3.dp))
+                                                )
+                                            } else {
+                                                Icon(
+                                                    Icons.Default.Apps,
+                                                    contentDescription = null,
+                                                    tint = if (selected) Color.Black else Color.White,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                            }
+                                            Text(
+                                                provider.name,
+                                                color = if (selected) Color.Black else Color(0xFFE5E7EB),
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
-                                        Text(
-                                            provider.name,
-                                            color = if (selected) Color.Black else Color(0xFFE5E7EB),
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
-                                        )
                                     }
                                 }
                             }
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(Color.White.copy(alpha = 0.14f))
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                expanded = false
+                                onManageExtensions()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .height(28.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Color.Black
+                            )
+                        ) {
+                            Text("Manage", color = Color.Black, fontSize = 11.sp)
                         }
                     }
                 }
