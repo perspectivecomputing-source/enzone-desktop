@@ -2,8 +2,8 @@ package com.lagradost.cloudstream3.utils
 
 import java.util.Locale
 
-// TODO: add androidMain actual using LocaleListCompat.getAdjustedDefault() to respect
-// per-app language preferences set via AppCompatDelegate.setApplicationLocales()
+// TODO: Use LocaleListCompat.getAdjustedDefault() to respect per-app language
+// preferences set via AppCompatDelegate.setApplicationLocales().
 
 actual fun getCurrentLocale(): String =
     Locale.getDefault().toLanguageTag()

@@ -12,7 +12,8 @@ internal actual object DeviceTheme {
     @ReadOnlyComposable
     @RequiresApi(Build.VERSION_CODES.S)
     private fun buildMonetScheme(): CloudStreamColorScheme {
-        return if (true) { // isSystemInDarkTheme() disabled until everything is Compose, as otherwise you get bugs
+        // The light scheme (isSystemInDarkTheme()) stays disabled until the whole UI is Compose; mixing themes causes visual bugs.
+        return if (true) {
             CloudStreamColorScheme(
                 background = colorResource(android.R.color.system_neutral1_900),
                 surfaceVariant = colorResource(android.R.color.system_neutral1_800),

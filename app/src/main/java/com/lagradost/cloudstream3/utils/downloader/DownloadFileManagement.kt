@@ -120,7 +120,7 @@ object DownloadFileManagement {
      * Vital for legacy downloads, be careful about changing anything here.
      *
      * As of writing UniFile is used for everything but download directory on scoped storage.
-     * Special ContentResolver fuckery is needed for that as UniFile doesn't work.
+     * That case needs special ContentResolver handling because UniFile doesn't work there.
      * */
     fun getDefaultDir(context: Context): SafeFile? {
         // See https://www.py4u.net/discuss/614761

@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.desktop.repo.ProfileExtensions
 import com.lagradost.cloudstream3.desktop.profile.AuthRequirement

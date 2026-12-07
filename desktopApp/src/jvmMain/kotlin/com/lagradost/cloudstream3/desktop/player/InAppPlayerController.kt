@@ -40,9 +40,6 @@ class InAppPlayerController private constructor(
     var videoFrame by mutableStateOf<ImageBitmap?>(null)
         private set
 
-    val mediaPlayerApi: MediaPlayer
-        get() = mediaPlayer
-
     private val renderCallback = object : RenderCallbackAdapter() {
         override fun onDisplay(mediaPlayer: MediaPlayer, rgbBuffer: IntArray) {
             val w = frameWidth.get()
@@ -200,14 +197,6 @@ class InAppPlayerController private constructor(
         mediaPlayer.controls().setRate(rate.coerceIn(0.25f, 3f))
     }
 
-    fun cyclePlaybackRate(): Float {
-        val rates = floatArrayOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-        val current = playbackRate()
-        val next = rates.firstOrNull { it > current + 0.01f } ?: rates.first()
-        setPlaybackRate(next)
-        return next
-    }
-
     /** Embedded / sideloaded tracks available from LibVLC after playback starts. */
     data class MediaTrack(val id: Int, val name: String)
 
@@ -285,8 +274,6 @@ class InAppPlayerController private constructor(
     }
 
     fun currentPositionLabel(): String = formatTime(currentPositionSeconds())
-
-    fun durationLabel(): String = formatTime(durationSeconds())
 
     fun labelForFraction(fraction: Float): String {
         val dur = durationSeconds()

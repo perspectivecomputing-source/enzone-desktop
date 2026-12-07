@@ -56,15 +56,6 @@ object MacNativeFullscreen {
         return filled
     }
 
-    fun toggle(window: ComposeWindow): Boolean {
-        return if (isFullscreen(window)) {
-            exit(window)
-            false
-        } else {
-            enter(window)
-        }
-    }
-
     fun enter(window: ComposeWindow): Boolean {
         if (isFullscreen(window)) return true
         val previous = Rectangle(window.bounds)
@@ -111,28 +102,6 @@ object MacNativeFullscreen {
             }
         }
         return true
-    }
-
-    /**
-     * Iconify the window (AWT [Frame.ICONIFIED] — equivalent intent to
-     * `NSWindow.performMiniaturize`). Works in both normal and full-screen:
-     * full-screen is exited first so the restored floating size is preserved.
-     */
-    fun minimize(window: Frame) {
-        runOnAwt {
-            if (filled) {
-                val compose = window as? ComposeWindow
-                if (compose != null) {
-                    exit(compose)
-                } else {
-                    filled = false
-                }
-            }
-            val snapshot = boundsBeforeMinimize ?: savedBounds ?: Rectangle(window.bounds)
-            boundsBeforeMinimize = Rectangle(snapshot)
-            window.extendedState = window.extendedState or Frame.ICONIFIED
-            DesktopDebugLog.info("mac-fs", "minimize saved=$boundsBeforeMinimize")
-        }
     }
 
     fun forceClearAll() {

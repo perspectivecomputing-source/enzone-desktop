@@ -70,7 +70,6 @@ object SettingsGeneralScreen : SearchableSettings {
                     context.contentResolver.takePersistableUriPermission(uri, flags)
 
                     val filePath = SafeFile.fromUri(context, uri)?.filePath()
-                    println("Selected URI path: $uri - Full path: $filePath")
 
                     // store the actual URI instead of the path due to permissions.
                     // filePath should only be used for cosmetic purposes.
@@ -84,7 +83,6 @@ object SettingsGeneralScreen : SearchableSettings {
 
         val bananas by settings.general.bananas.collectAsState()
         val downloadPathVisual by settings.general.downloadPathVisual.collectAsState()
-        //val downloadPath by settings.general.downloadPath.collectAsState()
 
         var isBatteryShown by remember { mutableStateOf(false) }
         val context = LocalContext.current

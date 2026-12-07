@@ -30,7 +30,6 @@ fun Fragment.getChooseFolderLauncher(dirSelected: (uri: Uri?, path: String?) -> 
         }
 
         val filePath = SafeFile.fromUri(context, uri)?.filePath()
-        println("Selected URI path: $uri - Full path: $filePath")
 
         // store the actual URI instead of the path due to permissions.
         // filePath should only be used for cosmetic purposes.

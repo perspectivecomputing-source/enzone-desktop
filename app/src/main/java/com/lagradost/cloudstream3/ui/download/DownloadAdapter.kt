@@ -406,7 +406,7 @@ class DownloadAdapter(
     fun setIsMultiDeleteState(value: Boolean) {
         if (isMultiDeleteState == value) return
         isMultiDeleteState = value
-        notifyDataSetChanged() // This is shit, but what can you do?
+        notifyDataSetChanged() // Every visible item changes its checkbox state
     }
 
     private fun toggleIsChecked(checkbox: CheckBox, itemId: Int) {

@@ -141,10 +141,6 @@ object DesktopDataStore {
         setKey(BOOKMARKS_KEY, current)
     }
     
-    fun isBookmarked(id: String): Boolean {
-        return getBookmarks().any { it.id == id }
-    }
-
     fun getBookmark(id: String): DesktopBookmark? =
         getBookmarks().find { it.id == id }
 

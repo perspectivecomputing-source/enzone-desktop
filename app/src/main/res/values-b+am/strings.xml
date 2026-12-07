@@ -3,14 +3,12 @@
     <string name="app_dub_sub_episode_text_format" formatted="true">%1$s ክፍል %2$d</string>
     <string name="cast_format" formatted="true">ተዋናዮች: %s</string>
     <string name="player_speed_text_format" formatted="true">ፍጥነት(%.2fx)</string>
-    <string name="home_next_random_img_des">ቀጣይ በዘፈቀደ</string>
     <string name="preview_background_img_des">ዳራውን ቃኝ</string>
     <string name="next_episode_time_hour_format" formatted="true">%1$dሰዓት %2$dደቂቃ</string>
     <string name="search_poster_img_des">ፖስተር</string>
     <string name="title_downloads">የወረዱ</string>
     <string name="new_update_format" formatted="true">አዲስ ዝመና ተገኝቷል! \n%1$s -&gt; %2$s</string>
     <string name="go_back_img_des">ተመለስ</string>
-    <string name="episode_more_options_des">ተጨማሪ አማራጮች</string>
     <string name="type_watching">በማየት ላይ</string>
     <string name="result_tags">ዘውጎች</string>
     <string name="episode_poster_img_des">የክፍሉ ፖስተር</string>
@@ -31,29 +29,23 @@
     <string name="skip_loading">ከመጫን እለፍ</string>
     <string name="next_episode_format" formatted="true">ክፍል %d በ ይለቀቃል</string>
     <string name="result_share">ማጋሪያ</string>
-    <string name="home_main_poster_img_des">ዋና ፖስተር</string>
     <string name="title_settings">መቼት</string>
     <string name="title_search">መፈለጊያ</string>
     <string name="loading">በመጫን ላይ…</string>
     <string name="app_name">Enzone</string>
     <string name="play_with_app_name">Play with Enzone</string>
-    <string name="action_remove_from_bookmarks">ያስወግዱ</string>
-    <string name="error_bookmarks_text">ዕልባቶች</string>
     <string name="download_started">ማውረድ ጀምሯል</string>
     <string name="play_movie_button">ፊልም አጫውት</string>
     <string name="sort_clear">አጽዳ</string>
     <string name="subs_outline_color">የጽሁፍ ዳርቻ ቀለም</string>
-    <string name="filter_bookmarks">ዕልባቶችን ማጣሪያ</string>
     <string name="type_plan_to_watch">ለማየት የታቀዱ</string>
     <string name="update_started">ዝመና ተጀምሯል</string>
     <string name="sort_copy">ቅዳ</string>
     <string name="home_more_info">ተጨማሪ መረጃ</string>
-    <string name="error_loading_links_toast">አገናኞችን መጫን ላይ ስህተት</string>
     <string name="subs_edge_type">የጠርዝ ዓይነት</string>
     <string name="download_done">ማውረድ ተከናውኗል</string>
     <string name="downloading">በማውረድ ላይ</string>
     <string name="play_episode">ክፍልን አጫውት</string>
-    <string name="player_speed">የአጫዋች ፍጥነት</string>
     <string name="type_dropped">የተተወ</string>
     <string name="subs_background_color">የዳራ ቀለም</string>
     <string name="popup_pause_download">ማውረድ አቁም</string>
@@ -94,7 +86,6 @@
     <string name="subs_auto_select_language">ቋንቋን በራስ ምረጥ</string>
     <string name="continue_watching">መመልከትዎን ይቀጥሉ</string>
     <string name="subs_download_languages">ቋንቋዎችን ያውርዱ</string>
-    <string name="search_provider_text_providers">አቅራቢዎችን በመጠቀም ይፈልጉ</string>
     <string name="benene_count_text">%d ሙዝ ለዴቭሎፐሮቹ ተሰጥቷል</string>
     <string name="vpn_might_be_needed">ይህ አቅራቢ በትክክል እንዲሰራ ቪፒኤን ሊያስፈልግ ይችላል</string>
     <string name="benene_count_text_none">ምንም ሙዝ አልተሰጠም</string>
@@ -105,9 +96,7 @@
     <string name="torrent_plot">መግለጫ</string>
     <string name="action_remove_watching">ያስወግዱ</string>
     <string name="action_open_watching">ተጨማሪ መረጃ</string>
-    <string name="search_provider_text_types">ዓይነቶችን በመጠቀም ይፈልጉ</string>
     <string name="subs_import_text" formatted="true">በ%s ውስጥ ቅርጸ-ቁምፊዎችን አስቀምጠው ያስገቡ</string>
-    <string name="play_from_beginning_img_des">ከመጀመሪያ አጫውት</string>
     <string name="download_queue">በተራ የሚወርድ</string>
     <string name="speech_recognition_unavailable">የደምጽ አስትውሎት አልተገኘም</string>
     <string name="begin_speaking">ማውራት ይጀምሩ…</string>
@@ -132,7 +121,6 @@
     <string name="torrent_no_plot">ምንም ዝርዝር አልተገኘም</string>
     <string name="show_log_cat">Logcat 🐈 አሳይ</string>
     <string name="log_cat">Logcat 🐈</string>
-    <string name="test_log">መዝገብ</string>
     <string name="picture_in_picture">ምስል በምስል</string>
     <string name="picture_in_picture_des">በሌሎች መተግበሪያዎች ላይ ተደርቦ በትንሽ መስኮት ማጫወቱን ይቀጥላል</string>
     <string name="player_size_settings">የማጫወቻ መጠን መቀየሪያ ቁልፍ</string>
@@ -154,8 +142,6 @@
     <string name="double_tap_to_seek_amount_settings">አጫዋቹ የሚዘልለው መጠን (በሰከንዶች)</string>
     <string name="double_tap_to_seek_settings_des">ወደፊት ወይም ወደኋላ ለመዝለል በቀኝ ወይም በግራ በኩል ሁለት ጊዜ ይንኩ</string>
     <string name="double_tap_to_pause_settings_des">ለማቆም መሃል ላይ ሁለት ጊዜ ይንኩ</string>
-    <string name="use_system_brightness_settings">የስልኮን የብርሃን መጠን ይጠቀሙ</string>
-    <string name="use_system_brightness_settings_des">ክጨለማ ሽፋን ይልቅ የስልኮን የብርሃን መጠን በማጫወቻው ውስጥ ይጠቀሙ</string>
     <string name="extra_brightness_settings">ተጨማሪ ብርሃን</string>
     <string name="extra_brightness_settings_des">የማሳያው ብርሃን ከ100% ሲያልፍ የብርሃን ማጣሪያን ያብሩ</string>
     <string name="extra_brightness_key">ተጨማሪ ብርሃን በርቷል</string>
@@ -169,7 +155,6 @@
     <string name="library">ላይብረሪ</string>
     <string name="category_account">መለያዎች እና ደህንነት</string>
     <string name="category_updates">ዝማኔዎች እና ምትኬ</string>
-    <string name="settings_info">መረጃ</string>
     <string name="advanced_search">የተሻለ ፍለጋ</string>
     <string name="advanced_search_des">የፍለጋ ውጤቶችን እንደ አቅራቢው ለይቶ ያቀርብልዎታል</string>
     <string name="search_suggestions">የፍለጋ ጥቆማዎች</string>
@@ -183,7 +168,6 @@
     <string name="automatic_plugin_updates">የplugin በራስ ዝመና</string>
     <string name="installed_plugins">የተጫኑ plugins</string>
     <string name="player_is_live">ቀጥታ</string>
-    <string name="automatic_plugin_download_summary">እስካሁን ያልተጫኑ plugins ከተካተቱ ማከማቻዎች በሙሉ በራሱ ይጫን።</string>
     <string name="updates_settings">የመተግበሪያ ዝመናዎችን አሳይ</string>
     <string name="updates_settings_des">መተግበሪያው ከጀመረ በኋላ አዳዲስ ዝመናዎችን በራሱ ይፈልግ።</string>
     <string name="redo_setup_process">እንደገና ማስተከካከያ ያድርጉ</string>
@@ -200,9 +184,7 @@
     <string name="app_language">የመተግበሪያው ቋንቋ</string>
     <string name="no_chromecast_support_toast">ይህ አቅራቢ ለChromecast ድጋፍ አይሰጥም</string>
     <string name="no_links_found_toast">ምንም አገናኞች አልተገኙም</string>
-    <string name="copy_link_toast">አገናኙ ወደ ሰሌዳው ተቀድቷል</string>
     <string name="delete_message_series_only" formatted="true">በሚቀጥሉት ምእራፎች ውስጥ ያሉትን ሁሉንም ክፍሎች በቋሚነት መሰረዝ እንደሚፈልጉ እርግጠኛ ነዎት?\n\n%s</string>
-    <string name="resume_time_left" formatted="true">%dm\nቀርቷል</string>
     <string name="resume_remaining" formatted="true">%s\nቀርቷል</string>
     <string name="status_ongoing">በሂደት ላይ</string>
     <string name="live_singular">ቀጥታ ስርጭት</string>
@@ -219,7 +201,6 @@
     <string name="encoding_error">የEncoding ስህተት</string>
     <string name="unsupported_error">የUnsupported ስህተት</string>
     <string name="unexpected_error">የUnexpected player ስህተት</string>
-    <string name="storage_error">የማውረድ ስህተት፤ የማከማቻ ፈቃዶችን ያረጋግጡ</string>
     <string name="episode_action_play_in_app">በመተግበሪያው ውስጥ ያጫወቱ</string>
     <string name="episode_action_play_mirror">mirror አጫውት</string>"
     <string name="android_tv_interface_on_seek_settings_summary">አጫዋቹ በሚታይበት ጊዜ ጥቅም ላይ የሚውለው የፍለጋ መጠን</string>

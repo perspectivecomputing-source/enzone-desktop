@@ -13,7 +13,6 @@ class LinearRecycleViewLayoutManager(
         return try {
             val position = getPosition(focused)
             val count = itemCount
-            //println("onInterceptFocusSearch position=$position count=$count focused=$focused direction=$direction")
 
             (if (position == count - 1 && direction == View.FOCUS_DOWN) {
                 focused.rootView.findViewById(nextFocusDown)

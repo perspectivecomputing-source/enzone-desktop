@@ -1,11 +1,8 @@
-https://kotlinlang.org/docs/multiplatform/compose-multiplatform-create-first-app.html#examine-the-project-structure
+Source sets of the `:shared` Kotlin Multiplatform module
+([project structure reference](https://kotlinlang.org/docs/multiplatform/compose-multiplatform-create-first-app.html#examine-the-project-structure)):
 
-`jvmMain` contains source files for the desktop target, which uses Kotlin/JVM.
+`commonMain` contains platform-independent Kotlin and Compose code shared by the Android app and the desktop app.
 
-`androidMain` contains Android source files and targets Kotlin/JVM.
+`androidMain` contains Android-specific implementations used by `:app`.
 
-`iosMain` contains Kotlin code for iOS and targets Kotlin/Native.
-
-`jsMain` contains JavaScript-specific Kotlin code and targets Kotlin/JS.
-
-`wasmJsMain` contains Wasm-specific Kotlin code and targets Kotlin/Wasm.
+`jvmMain` contains desktop (Kotlin/JVM) implementations used by `:desktopApp`.

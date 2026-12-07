@@ -32,14 +32,12 @@ class LivestreamChunk(
         val currentTime = System.currentTimeMillis()
         val livePosition = targetPosition + (currentTime - receiveTimeMs)
         val withinLive = position + LIVE_MARGIN > livePosition - PREFERRED_LIVE_OFFSET
-        // println("Position: $position, livePosition: ${livePosition}, Behind live: ${livePosition-position}, within live: $withinLive")
         return withinLive
     }
 
     fun getTimeAheadOfLive(position: Long): Long {
         val currentTime = System.currentTimeMillis()
         val livePosition = targetPosition + (currentTime - receiveTimeMs)
-        // println("Ahead of live: ${position-livePosition}")
         return position - livePosition
     }
 }

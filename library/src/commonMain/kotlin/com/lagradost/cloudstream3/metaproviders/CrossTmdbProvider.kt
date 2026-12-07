@@ -69,7 +69,7 @@ class CrossTmdbProvider : TmdbProvider() {
     }
 
     override suspend fun search(query: String, page: Int): SearchResponseList? {
-        // TODO REMOVE
+        // TODO: Only movies are cross-matched; drop this filter once series matching is supported.
         return super.search(query, page)
             ?.items
             ?.filterIsInstance<MovieSearchResponse>()
@@ -79,7 +79,7 @@ class CrossTmdbProvider : TmdbProvider() {
     override suspend fun load(url: String): LoadResponse? {
         val base = super.load(url)?.apply {
             this.recommendations =
-                this.recommendations?.filterIsInstance<MovieSearchResponse>() // TODO REMOVE
+                this.recommendations?.filterIsInstance<MovieSearchResponse>()
             val matchName = filterName(this.name)
             when (this) {
                 is MovieLoadResponse -> {

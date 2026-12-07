@@ -33,16 +33,8 @@ class JsUnpacker(packedJS: String?) {
                 val radixStr = match.groupValues[2]
                 val countStr = match.groupValues[3]
                 val symtab = match.groupValues[4].split("|").toTypedArray()
-                var radix = 36
-                var count = 0
-                try {
-                    radix = radixStr.toIntOrNull() ?: radix
-                } catch (_: Exception) {
-                }
-                try {
-                    count = countStr.toIntOrNull() ?: 0
-                } catch (_: Exception) {
-                }
+                val radix = radixStr.toIntOrNull() ?: 36
+                val count = countStr.toIntOrNull() ?: 0
                 if (symtab.size != count) {
                     throw Exception("Unknown p.a.c.k.e.r. encoding")
                 }

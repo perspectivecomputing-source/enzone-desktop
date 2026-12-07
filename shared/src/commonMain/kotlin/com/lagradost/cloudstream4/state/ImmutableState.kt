@@ -5,9 +5,9 @@ package com.lagradost.cloudstream4.state
  *
  * Because the UI rendering and ViewModel logic should run on different threads, it is very dangerous
  * to have mutable state in the viewmodel that can be observed by the UI layer. Therefore, we either
- * have to make a copy of the entire state, or we use persistant data structures.
+ * have to make a copy of the entire state, or we use persistent data structures.
  *
- * Persistant data structures offers us a O(0) copy to safely send to the UI layer, at the cost of
+ * Persistent data structures offer an O(1) copy to safely send to the UI layer, at the cost of
  * O(log(n)) updates. However, in practice this means that any update we make to a list used in UI
  * is free compared to a deep copy. Additionally, this means that we can not have concurrency issues
  * (ConcurrentModificationException) because nothing actually can be modified. Each function creates
@@ -309,7 +309,7 @@ data class SearchableData<Key, Value>(
     val filteredBy: ((Value) -> Boolean)?,
     /**
      * We must have some **transitive** sorting applied, as the sorting order of a Map is somewhat undefined.
-     * Recommened is to use the Alphabetical name or even UUID if no actual value exist
+     * It is recommended to use the Alphabetical name or even UUID if no actual value exist
      * */
     val sortedBy: Comparator<Value>,
 ) {

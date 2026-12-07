@@ -25,7 +25,6 @@ enum class LibraryStatus(val id: String, val label: String) {
  * Desktop preference keys + helpers (local-only, JSON via [DesktopDataStore]).
  */
 object DesktopSettings {
-    const val PREFERRED_PLAYER = "preferred_player"
     const val NSFW_ENABLED = "enable_nsfw_on_providers"
     const val PROVIDER_LANGUAGES = "provider_languages"
     const val PREFERRED_MEDIA = "preferred_media_types"
@@ -44,13 +43,6 @@ object DesktopSettings {
         TvType.Torrent,
         TvType.NSFW
     )
-
-    fun preferredPlayer(): String =
-        DesktopDataStore.getKey<String>(PREFERRED_PLAYER) ?: "mpv"
-
-    fun setPreferredPlayer(player: String) {
-        DesktopDataStore.setKey(PREFERRED_PLAYER, player)
-    }
 
     /** Always false in a kids profile, whatever the stored toggle says. */
     fun nsfwEnabled(): Boolean =

@@ -67,7 +67,7 @@ fun LogcatDialog(dismiss: () -> Unit) {
 
             list.value = items.toPersistentList()
         } catch (e: Exception) {
-            logError(e) // kinda ironic
+            logError(e)
         } finally {
             isLoading = false
         }

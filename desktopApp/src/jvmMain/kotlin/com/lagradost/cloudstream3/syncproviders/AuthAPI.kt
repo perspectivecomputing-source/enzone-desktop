@@ -3,9 +3,6 @@ package com.lagradost.cloudstream3.syncproviders
 import com.fasterxml.jackson.annotation.JsonProperty
 
 import java.net.URL
-import java.security.SecureRandom
-import java.util.Date
-import java.util.concurrent.TimeUnit
 
 data class AuthLoginPage(
     /** The website to open to authenticate */

@@ -10,7 +10,7 @@ import com.lagradost.cloudstream3.mvvm.Resource
  * The default behavior is a footgun that will cause race conditions, 
  * as we do not really care if it is posted as we only want the latest data (even in the binding).
  *
- * Fuck all that is LiveData, because we want this value to be accessible everywhere instantly.
+ * Unlike plain LiveData, the value is readable everywhere immediately after it is set.
  * */
 open class ConsistentLiveData<T>(initValue : T? = null) : LiveData<T>(initValue) {
     @Volatile private var internalValue : T? = initValue

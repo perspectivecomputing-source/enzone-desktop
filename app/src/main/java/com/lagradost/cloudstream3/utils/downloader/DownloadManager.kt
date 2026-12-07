@@ -231,14 +231,12 @@ object VideoDownloadManager {
      * [KEY_RESUME_PACKAGES] can store keys which should not be automatically queued, unlike this key.
      */
     const val KEY_RESUME_IN_QUEUE = "download_resume_queue_key"
-//    private const val KEY_RESUME_QUEUE_PACKAGES = "download_q_resume"
 
     val downloadStatus = HashMap<Int, DownloadType>()
     val downloadStatusEvent = Event<Pair<Int, DownloadType>>()
     val downloadDeleteEvent = Event<Int>()
     val downloadEvent = Event<Pair<Int, DownloadActionType>>()
     val downloadProgressEvent = Event<Triple<Int, Long, Long>>()
-//    val downloadQueue = LinkedList<DownloadResumePackage>()
 
     private var hasCreatedNotChannel = false
 
@@ -1260,7 +1258,7 @@ object VideoDownloadManager {
             }
 
             // in case the head request lies about content-size,
-            // then we don't want shit output
+            // then we don't want to keep a truncated output file
             if (metadata.bytesDownloaded < minimumSize) {
                 // we need to close before delete
                 fileStream.closeQuietly()

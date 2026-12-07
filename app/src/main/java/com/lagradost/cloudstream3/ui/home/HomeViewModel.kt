@@ -5,7 +5,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lagradost.cloudstream3.APIHolder.apis
 import com.lagradost.cloudstream3.APIHolder.getApiFromNameNull
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.context
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.getKey
@@ -132,10 +131,6 @@ class HomeViewModel : ViewModel() {
 
     private var currentShuffledList: List<SearchResponse> = listOf()
 
-    private fun autoloadRepo(): APIRepository {
-        return APIRepository(apis.withLock { apis.first { it.hasMainPage } })
-    }
-
     private val _availableWatchStatusTypes =
         MutableLiveData<Pair<Set<WatchType>, Set<WatchType>>>()
     val availableWatchStatusTypes: LiveData<Pair<Set<WatchType>, Set<WatchType>>> =
@@ -191,7 +186,6 @@ class HomeViewModel : ViewModel() {
         }
 
         val watchPrefNotNull = preferredWatchStatus ?: EnumSet.of(currentWatchTypes.first())
-        //if (currentWatchTypes.any { watchPrefNotNull.contains(it) }) watchPrefNotNull else listOf(currentWatchTypes.first())
 
         DataStoreHelper.homeBookmarkedList = watchPrefNotNull.map { it.internalId }.toIntArray()
         _availableWatchStatusTypes.postValue(
@@ -212,7 +206,6 @@ class HomeViewModel : ViewModel() {
     private var onGoingLoad: Job? = null
     private var isCurrentlyLoadingName: String? = null
     private fun loadAndCancel(api: MainAPI) {
-        //println("loaded ${api.name}")
         onGoingLoad?.cancel()
         isCurrentlyLoadingName = api.name
         onGoingLoad = load(api)
@@ -258,7 +251,7 @@ class HomeViewModel : ViewModel() {
                                 }
 
                                 this.list.list += newList.list
-                                this.list.list.distinctBy { it.url } // just to be sure we are not adding the same shit for some reason
+                                this.list.list.distinctBy { it.url } // Guard against duplicate entries
                             } ?: debugWarning {
                                 "Expanded an item not in main load named $key, current list is ${expandable.keys}"
                             }
@@ -276,7 +269,7 @@ class HomeViewModel : ViewModel() {
         return expandable[name]
     }
 
-    // this is soo over engineered, but idk how I can make it clean without making the main api harder to use :pensive:
+    // Expansion state is tracked here to keep the MainAPI surface simple for providers.
     fun expand(name: String) = viewModelScope.launchSafe {
         expandAndReturn(name)
     }
@@ -317,11 +310,7 @@ class HomeViewModel : ViewModel() {
     }
 
     private fun load(api: MainAPI): Job = ioSafe {
-        repo = //if (api != null) {
-            APIRepository(api)
-        //} else {
-        //    autoloadRepo()
-        //}
+        repo = APIRepository(api)
 
         _apiName.postValue(repo?.name)
         _randomItems.postValue(listOf())
@@ -363,7 +352,6 @@ class HomeViewModel : ViewModel() {
                     previewResponses.clear()
                     previewResponsesAdded.clear()
 
-                    //val home = data.value
                     if (items.isNotEmpty()) {
                         val currentList =
                             items.shuffled().filter { it.list.isNotEmpty() }
@@ -504,7 +492,6 @@ class HomeViewModel : ViewModel() {
         fromUI: Boolean = false
     ) =
         ioSafe {
-            //println("trying to load $preferredApiName")
             // Since plugins are loaded in stages this function can get called multiple times.
             // The issue with this is that the homepage may be fetched multiple times while the first request is loading
             // api?.let { expandable[it.name]?.list?.list?.isNotEmpty() } == true

@@ -319,7 +319,6 @@ object SubtitlesScreen : SearchableSettings {
                         )
                     ),
                     Preference.PreferenceItem.ColorPreference(
-                        //enabled = state.edgeType != CaptionStyleCompat.EDGE_TYPE_NONE,
                         preference = store.field(SaveCaptionStyle::edgeColor) { newValue ->
                             copy(edgeColor = newValue)
                         },
@@ -331,7 +330,6 @@ object SubtitlesScreen : SearchableSettings {
                             get = { edgeSize?.toInt() ?: 0 },
                             set = { newValue -> copy(edgeSize = newValue.toFloat()) }
                         ),
-                        //enabled = state.edgeType == CaptionStyleCompat.EDGE_TYPE_OUTLINE,
                         icon = painterResource(R.drawable.shadow_add_24px),
                         title = stringResource(R.string.subs_edge_size),
                         valueRange = 0..60,

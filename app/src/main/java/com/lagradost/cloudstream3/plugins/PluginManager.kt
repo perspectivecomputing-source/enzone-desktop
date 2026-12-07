@@ -28,7 +28,6 @@ import com.lagradost.cloudstream3.CloudStreamApp.Companion.removeKey
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.InternalAPI
-import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainAPI.Companion.settingsForProvider
 import com.lagradost.cloudstream3.MainActivity.Companion.afterPluginsLoadedEvent
 import com.lagradost.cloudstream3.MainActivity.Companion.lastError
@@ -36,7 +35,6 @@ import com.lagradost.cloudstream3.PROVIDER_STATUS_DOWN
 import com.lagradost.cloudstream3.PROVIDER_STATUS_OK
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.actions.VideoClickAction
 import com.lagradost.cloudstream3.actions.VideoClickActionHolder
 import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.mvvm.debugPrint
@@ -46,13 +44,11 @@ import com.lagradost.cloudstream3.plugins.RepositoryManager.ONLINE_PLUGINS_FOLDE
 import com.lagradost.cloudstream3.plugins.RepositoryManager.PREBUILT_REPOSITORIES
 import com.lagradost.cloudstream3.plugins.RepositoryManager.downloadPluginToFile
 import com.lagradost.cloudstream3.plugins.RepositoryManager.getRepoPlugins
-import com.lagradost.cloudstream3.plugins.RepositoryManager.sha256
 import com.lagradost.cloudstream3.ui.settings.extensions.REPOSITORIES_KEY
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
 import com.lagradost.cloudstream3.utils.AppContextUtils.getApiProviderLangSettings
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.main
-import com.lagradost.cloudstream3.utils.ExtractorApi
 import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
 import com.lagradost.cloudstream3.utils.UiText
 import com.lagradost.cloudstream3.utils.downloader.DownloadFileManagement.sanitizeFilename
@@ -239,8 +235,6 @@ object PluginManager {
         }
     }
 
-    // var allCurrentOutDatedPlugins: Set<OnlinePluginData> = emptySet()
-
     suspend fun loadSinglePlugin(context: Context, apiName: String): Boolean {
         return (getPluginsOnline().firstOrNull {
             // Most of the time the provider ends with Provider which isn't part of the api name
@@ -249,7 +243,6 @@ object PluginManager {
             ?: getPluginsLocal().firstOrNull {
                 it.internalName.replace("provider", "", ignoreCase = true) == apiName
             })?.let { savedData ->
-            // OnlinePluginData(savedData, onlineData)
             loadPlugin(
                 context,
                 File(savedData.filePath),
@@ -304,7 +297,6 @@ object PluginManager {
 
         outdatedPlugins.amap { pluginData ->
             if (pluginData.isDisabled) {
-                //updatedPlugins.add(activity.getString(R.string.single_plugin_disabled, pluginData.onlineData.second.name))
                 unloadPlugin(pluginData.savedData.filePath)
             } else if (pluginData.isOutdated) {
                 downloadPlugin(
@@ -324,15 +316,10 @@ object PluginManager {
         main {
             val uitext = txt(R.string.plugins_updated, updatedPlugins.size)
             createNotification(activity, uitext, updatedPlugins)
-            /*val navBadge = (activity as MainActivity).binding?.navRailView?.getOrCreateBadge(R.id.navigation_settings)
-            navBadge?.isVisible = true
-            navBadge?.number = 5*/
         }
 
-        // ioSafe {
         loadedOnlinePlugins = true
         afterPluginsLoadedEvent.invoke(false)
-        // }
 
         Log.i(TAG, "Plugin update done!")
     }
@@ -363,8 +350,6 @@ object PluginManager {
         }.flatten().distinctBy { it.plugin.url }
 
         val providerLang = activity.getApiProviderLangSettings()
-        //Log.i(TAG, "providerLang => ${providerLang.toJson()}")
-
         // Iterate online repos and returns not downloaded plugins
         val notDownloadedPlugins = onlinePlugins.mapNotNull { onlineData ->
             val sitePlugin = onlineData.plugin
@@ -404,7 +389,6 @@ object PluginManager {
                 if (!providerLang.contains(AllLanguagesName) && !providerLang.contains(lang)) {
                     return@mapNotNull null
                 }
-                //Log.i(TAG, "sitePlugin lang => $lang")
             }
 
             val savedData = PluginData(
@@ -416,8 +400,6 @@ object PluginManager {
             )
             OnlinePluginData(savedData, onlineData)
         }
-        //Log.i(TAG, "notDownloadedPlugins => ${notDownloadedPlugins.toJson()}")
-
         notDownloadedPlugins.amap { pluginData ->
             downloadPlugin(
                 activity,
@@ -437,9 +419,7 @@ object PluginManager {
             createNotification(activity, uitext, newDownloadPlugins)
         }
 
-        // ioSafe {
         afterPluginsLoadedEvent.invoke(false)
-        // }
 
         Log.i(TAG, "Plugin download done!")
     }

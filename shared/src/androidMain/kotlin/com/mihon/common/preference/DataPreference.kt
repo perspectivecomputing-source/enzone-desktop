@@ -33,8 +33,8 @@ sealed class DataPreference<T>(
     override fun get(): T {
         return try {
             read(preferences, key, defaultValue)
-        } catch (e: ClassCastException) {
-            //logcat { "Invalid value for $key; deleting" }
+        } catch (_: ClassCastException) {
+            // Stored value has an incompatible type; reset it to the default.
             delete()
             defaultValue
         }

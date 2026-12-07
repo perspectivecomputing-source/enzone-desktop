@@ -29,15 +29,6 @@ object WindowChrome {
     /** Full left gutter reserved for the dock — content never draws here. */
     val dockClearance: Dp = dockWidth + dockOuterPadding * 2
 
-    /** Keep for screens that still clear the left dock overlay. */
-    val sidebarWidth: Dp = dockClearance
-
-    /**
-     * Top inset so content / drag regions clear the native traffic lights
-     * when using full-window content.
-     */
-    val titleBarSafeTop: Dp = 28.dp
-
     val titleBarDragHeight: Dp = 52.dp
 
     fun prepareTransparentWindow(window: ComposeWindow) {
@@ -45,8 +36,6 @@ object WindowChrome {
             if (isMacOs) {
                 applyNativeMacTitleBar(window)
                 DesktopWindowController.enableMacFullscreenCapability(window)
-                MacVibrancy.uninstall(window)
-                MacWindowDrag.enable(window)
             } else {
                 window.background = AwtColor.BLACK
                 window.rootPane.background = AwtColor.BLACK
@@ -84,9 +73,5 @@ fun ApplySeamlessWindowChrome(window: ComposeWindow) {
     LaunchedEffect(window) {
         WindowChrome.prepareTransparentWindow(window)
         WindowAppearance.applyTo(window)
-        if (WindowChrome.isMacOs) {
-            MacVibrancy.uninstall(window)
-            MacWindowDrag.enable(window)
-        }
     }
 }

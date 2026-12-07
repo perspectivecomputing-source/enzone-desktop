@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.util.Log
 import com.lagradost.cloudstream3.utils.getSafeParcelableExtra
 
 /** https://medium.com/@solrudev/painless-building-of-an-android-package-installer-app-d5a09b5df432 */
@@ -16,12 +17,10 @@ class PackageInstallerStatusReceiver : BroadcastReceiver() {
                     context.startActivity(userAction)
                 }
             }
-            PackageInstaller.STATUS_SUCCESS -> {
-                // do something on success
-            }
+            PackageInstaller.STATUS_SUCCESS -> Unit
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                println("PackageInstallerStatusReceiver: status=$status, message=$message")
+                Log.w("PackageInstallerStatusReceiver", "status=$status, message=$message")
             }
         }
     }

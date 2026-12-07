@@ -70,16 +70,6 @@ object DesktopWindowController {
         pointBoundsFullscreen = false
     }
 
-    fun toggleNativeFullscreen(): Boolean {
-        return if (isNativeFullscreen()) {
-            exitNativeFullscreen()
-            false
-        } else {
-            enterNativeFullscreen()
-            isNativeFullscreen()
-        }
-    }
-
     fun enableMacFullscreenCapability(window: Window) {
         val compose = window as? ComposeWindow ?: composeWindow ?: return
         attachWindow(compose)

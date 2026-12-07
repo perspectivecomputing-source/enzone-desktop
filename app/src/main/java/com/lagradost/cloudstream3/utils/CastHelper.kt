@@ -79,9 +79,8 @@ object CastHelper {
             when (res.status.statusCode) {
                 CastStatusCodes.FAILED -> {
                     callback.invoke(true)
-                    println("FAILED AND LOAD NEXT")
                 }
-                else -> Unit //IDK DO SMTH HERE
+                else -> Unit
             }
         }
     }

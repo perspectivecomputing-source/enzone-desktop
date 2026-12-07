@@ -6,9 +6,6 @@ import com.lagradost.cloudstream3.desktop.ui.NavController
 import com.lagradost.cloudstream3.desktop.ui.Screen
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -19,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import com.lagradost.cloudstream3.APIHolder
@@ -35,9 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import coil3.compose.AsyncImage
 
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info
 import com.lagradost.cloudstream3.desktop.DesktopErrorReporter
@@ -58,7 +51,6 @@ import com.lagradost.cloudstream3.desktop.storage.DesktopDataStore
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.matchesFilters
 import com.lagradost.cloudstream3.desktop.storage.DesktopSettings.passesContentFilters
-import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,7 +60,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties

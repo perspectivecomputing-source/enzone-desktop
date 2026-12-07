@@ -180,7 +180,7 @@ Same model as Enzone / upstream CloudStream:
 | `desktopApp/` | Compose Multiplatform macOS app |
 | `library/`, `shared/` | Extension / provider runtime |
 | `branding/` | Logos and marks |
-| `concepts/` | Throwaway UI concept comps |
+| `concepts/` | Local UI concept comps (gitignored) |
 | `dist/` | Local packaged `.app` (gitignored) |
 
 There is no SwiftUI target. The Mac UI is **Compose Desktop** (Kotlin).

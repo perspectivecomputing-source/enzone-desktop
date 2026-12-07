@@ -22,7 +22,6 @@ import com.lagradost.cloudstream3.utils.DataStoreHelper.currentAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
@@ -145,7 +144,7 @@ class SearchViewModel : ViewModel() {
                         "Expanded search contained an item that was previously already in the list.\nQuery = $query, ${nextValue.items} = ${this.list}"
                     }
 
-                    // just to be sure we are not adding the same shit for some reason
+                    // Guard against duplicate entries.
                     // Avoids weird behavior in the recyclerview by recreating the list
                     this.list = (this.list + nextValue.items).distinctBy { it.url }
                 } ?: debugWarning {

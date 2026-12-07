@@ -30,7 +30,6 @@ import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.format.DateTimeComponents
@@ -94,8 +93,6 @@ const val USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36"
 
 class ErrorLoadingException(message: String? = null) : Exception(message)
-
-//val baseHeader = mapOf("User-Agent" to USER_AGENT)
 
 val json = Json {
     encodeDefaults = true
@@ -330,64 +327,7 @@ object APIHolder {
     }
 }
 
-/*
-// THIS IS WORK IN PROGRESS API
-interface ITag {
-    val name: UiText
-}
-
-data class SimpleTag(override val name: UiText, val data: String) : ITag
-
-enum class SelectType {
-    SingleSelect,
-    MultiSelect,
-    MultiSelectAndExclude,
-}
-
-enum class SelectValue {
-    Selected,
-    Excluded,
-}
-
-interface GenreSelector {
-    val title: UiText
-    val id : Int
-}
-
-data class TagSelector(
-    override val title: UiText,
-    override val id : Int,
-    val tags: Set<ITag>,
-    val defaultTags : Set<ITag> = setOf(),
-    val selectType: SelectType = SelectType.SingleSelect,
-) : GenreSelector
-
-data class BoolSelector(
-    override val title: UiText,
-    override val id : Int,
-
-    val defaultValue : Boolean = false,
-) : GenreSelector
-
-data class InputField(
-    override val title: UiText,
-    override val id : Int,
-
-    val hint : UiText? = null,
-) : GenreSelector
-
-// This response describes how a user might filter the homepage or search results
-data class GenreResponse(
-    val searchSelectors : List<GenreSelector>,
-    val filterSelectors: List<GenreSelector> = searchSelectors
-) */
-
-/*
-0 = Site not good
-1 = All good
-2 = Slow, heavy traffic
-3 = restricted, must donate 30 benenes to use
- */
+// Provider status values: 0 = site down, 1 = working, 2 = slow or heavy traffic, 3 = restricted (beta only).
 const val PROVIDER_STATUS_KEY = "PROVIDER_STATUS_KEY"
 const val PROVIDER_STATUS_BETA_ONLY = 3
 const val PROVIDER_STATUS_SLOW = 2
@@ -417,7 +357,7 @@ data class MainPageRequest(
     val name: String,
     val data: String,
     val horizontalImages: Boolean,
-    //TODO genre selection or smth
+    // TODO: Support genre selection.
 )
 
 /** Create [MainPageData] from url, name Strings & layout (Horizontal/Vertical) Boolean.
@@ -1779,8 +1719,6 @@ data class TrailerData(
     val referer: String?,
     val raw: Boolean,
     val headers: Map<String, String> = mapOf(),
-    // var mirrors: List<ExtractorLink>,
-    // var subtitles: List<SubtitleFile> = emptyList(),
 )
 
 /** Abstract interface of LoadResponse responses
@@ -1962,37 +1900,7 @@ interface LoadResponse {
         ) {
             if (!isTrailersEnabled || trailerUrl.isNullOrBlank()) return
             this.trailers.add(TrailerData(trailerUrl, referer, addRaw))
-            /*val links = arrayListOf<ExtractorLink>()
-            val subs = arrayListOf<SubtitleFile>()
-            if (!loadExtractor(
-                    trailerUrl,
-                    referer,
-                    { subs.add(it) },
-                    { links.add(it) }) && addRaw
-            ) {
-                this.trailers.add(
-                    TrailerData(
-                        listOf(
-                            ExtractorLink(
-                                "",
-                                "Trailer",
-                                trailerUrl,
-                                referer ?: "",
-                                Qualities.Unknown.value,
-                                trailerUrl.contains(".m3u8")
-                            )
-                        ), listOf()
-                    )
-                )
-            } else {
-                this.trailers.add(TrailerData(links, subs))
-            }*/
         }
-
-        /*
-        fun LoadResponse.addTrailer(newTrailers: List<ExtractorLink>) {
-            trailers.addAll(newTrailers.map { TrailerData(listOf(it)) })
-        }*/
 
         @Suppress("RedundantSuspendModifier")
         suspend fun LoadResponse.addTrailer(
@@ -2013,30 +1921,6 @@ interface LoadResponse {
         ) {
             if (!isTrailersEnabled || trailerUrls == null) return
             trailers.addAll(trailerUrls.map { TrailerData(it, referer, addRaw) })
-            /*val trailers = trailerUrls.filter { it.isNotBlank() }.amap { trailerUrl ->
-                val links = arrayListOf<ExtractorLink>()
-                val subs = arrayListOf<SubtitleFile>()
-                if (!loadExtractor(
-                        trailerUrl,
-                        referer,
-                        { subs.add(it) },
-                        { links.add(it) }) && addRaw
-                ) {
-                    arrayListOf(
-                        ExtractorLink(
-                            "",
-                            "Trailer",
-                            trailerUrl,
-                            referer ?: "",
-                            Qualities.Unknown.value,
-                            trailerUrl.contains(".m3u8")
-                        )
-                    ) to arrayListOf()
-                } else {
-                    links to subs
-                }
-            }.map { (links, subs) -> TrailerData(links, subs) }
-            this.trailers.addAll(trailers)*/
         }
 
         fun LoadResponse.addImdbId(id: String?) {
@@ -2102,7 +1986,6 @@ fun getDurationFromString(input: String?): Int? {
             if (timeText.isNotBlank()) {
                 val time = timeText.filter { s -> s.isDigit() }.trim().toInt()
                 val scale = timeText.filter { s -> !s.isDigit() }.trim()
-                //println("Scale: $scale")
                 val timeval = when (scale) {
                     "hr", "hour" -> time * 60 * 60
                     "min" -> time * 60

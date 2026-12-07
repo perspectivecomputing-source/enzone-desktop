@@ -90,7 +90,6 @@ import com.lagradost.cloudstream3.utils.Coroutines.ioWork
 import com.lagradost.cloudstream3.utils.Coroutines.ioWorkSafe
 import com.lagradost.cloudstream3.utils.Coroutines.main
 import com.lagradost.cloudstream3.utils.DOWNLOAD_HEADER_CACHE
-import com.lagradost.cloudstream3.utils.DataStore
 import com.lagradost.cloudstream3.utils.DataStore.editor
 import com.lagradost.cloudstream3.utils.DataStore.getFolderName
 import com.lagradost.cloudstream3.utils.DataStore.setKey
@@ -368,7 +367,7 @@ data class ExtractorSubtitleLink(
 ) : IDownloadableMinimum
 
 fun LoadResponse.getId(): Int {
-    // this fixes an issue with outdated api as getLoadResponseIdFromUrl might be fucked
+    // Prefer the search ID: getLoadResponseIdFromUrl can be wrong for outdated APIs.
     return (if (this is ResultViewModel2.LoadResponseFromSearch) this.id else null)
         ?: getLoadResponseIdFromUrl(uniqueUrl, apiName)
 }
@@ -484,8 +483,6 @@ class ResultViewModel2 : ViewModel() {
     private var preferDubStatus: DubStatus? = null
     private var preferStartEpisode: Int? = null
     private var preferStartSeason: Int? = null
-    //private val currentIsMovie get() = currentResponse?.isEpisodeBased() == false
-    //private val currentHeaderName get() = currentResponse?.name
 
 
     private val _page: MutableLiveData<Resource<ResultData>?> =
@@ -576,8 +573,6 @@ class ResultViewModel2 : ViewModel() {
 
     companion object {
         const val TAG = "RVM2"
-        //private const val EPISODE_RANGE_SIZE = 20
-        //private const val EPISODE_RANGE_OVERLOAD = 30
 
         private fun List<SeasonData>?.getSeason(season: Int?): SeasonData? {
             if (season == null) return null
@@ -684,43 +679,6 @@ class ResultViewModel2 : ViewModel() {
                     currentMax = Int.MIN_VALUE
                 }
 
-                /*var currentMin = Int.MAX_VALUE
-                var currentMax = Int.MIN_VALUE
-                var currentStartIndex = 0
-                var currentLength = 0
-                for (ep in episodes) {
-                    val episodeNumber = ep.episode
-                    if (episodeNumber < currentMin) {
-                        currentMin = episodeNumber
-                    } else if (episodeNumber > currentMax) {
-                        currentMax = episodeNumber
-                    }
-
-                    if (++currentLength >= EPISODE_RANGE_SIZE) {
-                        list.add(
-                            EpisodeRange(
-                                currentStartIndex,
-                                currentLength,
-                                currentMin,
-                                currentMax
-                            )
-                        )
-                        currentMin = Int.MAX_VALUE
-                        currentMax = Int.MIN_VALUE
-                        currentStartIndex += currentLength
-                        currentLength = 0
-                    }
-                }
-                if (currentLength > 0) {
-                    list.add(
-                        EpisodeRange(
-                            currentStartIndex,
-                            currentLength,
-                            currentMin,
-                            currentMax
-                        )
-                    )
-                }*/
 
                 index to list
             }.toMap()
@@ -1231,15 +1189,9 @@ class ResultViewModel2 : ViewModel() {
         // TODO Add skip loading here
         loadLinks(result, isVisible = true, sourceTypes, isCasting = isCasting) { links ->
             // Could not find a better way to do this
-            //val context = CloudStreamApp.context
             postPopup(
                 text,
-                links.links.map { txt("${it.name} ${Qualities.getStringByInt(it.quality)}") }
-                /*.amap {
-                val size =
-                    it.getVideoSize()?.let { size -> " " + formatFileSize(context, size) } ?: ""
-                txt("${it.name} ${Qualities.getStringByInt(it.quality)}$size")
-                }*/) {
+                links.links.map { txt("${it.name} ${Qualities.getStringByInt(it.quality)}") }) {
                 callback.invoke(links to (it ?: return@postPopup))
             }
         }
@@ -1436,12 +1388,6 @@ class ResultViewModel2 : ViewModel() {
                 _episodeSynopsis.postValue(click.data.description)
             }
 
-            /* not implemented, not used
-            ACTION_DOWNLOAD_EPISODE_SUBTITLE -> {
-                loadLinks(click.data, isVisible =  false, isCasting = false) { links ->
-                    downloadSubtitle(activity,links.subs,)
-                }
-            }*/
             ACTION_DOWNLOAD_EPISODE_SUBTITLE_MIRROR -> {
                 val response = currentResponse ?: return
 
@@ -1550,7 +1496,7 @@ class ResultViewModel2 : ViewModel() {
                 val list = HashMap<String, String>(currentResponse?.syncData ?: emptyMap())
                 val generator = generator ?: return
 
-                // I know kinda shit to iterate all, but it is 100% sure to work
+                // A linear search over all videos is used because it is always correct.
                 val index = generator.videos.indexOfFirst { value -> value.id == click.data.id }
 
                 if (currentResponse?.type == TvType.CustomMedia) {
@@ -1579,7 +1525,7 @@ class ResultViewModel2 : ViewModel() {
                 } else {
                     setVideoWatchState(click.data.id, VideoWatchState.Watched)
                 }
-                // Kinda dirty to reload all episodes :(
+                // Reloads all episodes; could be narrowed to the affected ones.
                 reloadEpisodes()
             }
 
@@ -1671,7 +1617,6 @@ class ResultViewModel2 : ViewModel() {
         meta: SyncAPI.SyncResult?,
         syncs: Map<String, String>? = null
     ): Pair<LoadResponse, Boolean> {
-        //if (meta == null) return resp to false
         var updateEpisodes = false
         val out = resp.apply {
             Log.i(TAG, "applyMeta")
@@ -1745,7 +1690,7 @@ class ResultViewModel2 : ViewModel() {
                             new != null && current != null && current != new
                         }
                     ) {
-                        // getTracker fucked up as it conflicts with current implementation
+                        // Skip: the tracker result conflicts with the current response.
                         return@runAllAsync
                     }
 
@@ -1756,7 +1701,7 @@ class ResultViewModel2 : ViewModel() {
                         }
                     }
 
-                    // set posters, might fuck up due to headers idk
+                    // Fill in missing posters; tracker images may not load if they require headers.
                     posterUrl = posterUrl ?: res?.image
                     backgroundPosterUrl = backgroundPosterUrl ?: res?.cover
                     logoUrl = logoUrl
@@ -2415,7 +2360,6 @@ class ResultViewModel2 : ViewModel() {
         if (resumeParentId != correctId) return null // is null or smth went wrong with getLastWatched
         val resumeId = resume.episodeId ?: return null// invalid episode id
         val response = currentResponse ?: return null
-        // kinda ugly ik
         val episode =
             currentEpisodes.values.flatten().firstOrNull { it.id == resumeId } ?: return null
 

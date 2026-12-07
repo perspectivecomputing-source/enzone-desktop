@@ -242,7 +242,7 @@
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!-- Needed for leanback fuckery -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorAccent</item>
     </style>
 
@@ -252,7 +252,7 @@
         <item name="colorPrimaryDark">@color/material_dynamic_primary30</item>
         <item name="colorAccent">@color/material_dynamic_primary80</item>
         <item name="colorOnPrimary">@color/material_dynamic_primary20</item>
-        <!-- Needed for leanback fuckery -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/material_dynamic_primary80</item>
     </style>
 
@@ -262,19 +262,10 @@
         <item name="colorPrimaryDark">@color/material_dynamic_secondary30</item>
         <item name="colorAccent">@color/material_dynamic_secondary80</item>
         <item name="colorOnPrimary">@color/material_dynamic_secondary20</item>
-        <!-- Needed for leanback fuckery -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/material_dynamic_secondary80</item>
     </style>
 
-    <style name="OverlayPrimaryColorBlue">
-        <item name="colorPrimary">@color/colorPrimaryBlue</item>
-        <item name="android:colorPrimary">@color/colorPrimaryBlue</item>
-        <item name="colorPrimaryDark">#4855A2</item>
-        <item name="colorAccent">#5A6BCB</item>
-        <item name="colorOnPrimary">@color/whiteText</item>
-        <!-- Needed for leanback fuckery -->
-        <item name="android:colorAccent">@color/colorPrimaryBlue</item>
-    </style>
 
     <style name="OverlayPrimaryColorPurple">
         <item name="colorPrimary">@color/colorPrimaryPurple</item>
@@ -309,7 +300,7 @@
         <item name="colorPrimaryDark">#B62B2B</item>
         <item name="colorAccent">@color/colorPrimaryRed</item> <!--#F53B3B-->
         <item name="colorOnPrimary">@color/whiteText</item> <!--#EC3838-->
-        <!-- Needed for leanback fuckery -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryRed</item>
     </style>
 
@@ -346,7 +337,7 @@
         <item name="colorPrimaryDark">#83366f</item>
         <item name="colorAccent">#BD5DA5</item>
         <item name="colorOnPrimary">@color/blackText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryCarnationPink</item>
     </style>
 
@@ -356,7 +347,7 @@
         <item name="colorPrimaryDark">#370C0C</item>
         <item name="colorAccent">#451010</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryMaroon</item>
     </style>
 
@@ -366,7 +357,7 @@
         <item name="colorPrimaryDark">#003d00</item>
         <item name="colorAccent">#004500</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryDarkGreen</item>
     </style>
 
@@ -376,7 +367,7 @@
         <item name="colorPrimaryDark">#000073</item>
         <item name="colorAccent">#000080</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryNavyBlue</item>
     </style>
 
@@ -386,7 +377,7 @@
         <item name="colorPrimaryDark">#484848</item>
         <item name="colorAccent">#515151</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryGrey</item>
     </style>
 
@@ -396,7 +387,7 @@
         <item name="colorPrimaryDark">#CCCCCC</item>
         <item name="colorAccent">#FFFFFF</item>
         <item name="colorOnPrimary">@color/blackText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryWhite</item>
     </style>
 
@@ -406,7 +397,7 @@
         <item name="colorPrimaryDark">#582700</item>
         <item name="colorAccent">#622C00</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--   Needed for leanback fuckery   -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryBrown</item>
     </style>
 
@@ -416,7 +407,7 @@
         <item name="colorPrimaryDark">#A66B00</item>
         <item name="colorAccent">#CE8500</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--    Needed for leanback fuckery    -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryOrange</item>
     </style>
 
@@ -426,7 +417,7 @@
         <item name="colorPrimaryDark">#C49600</item>
         <item name="colorAccent">#F5BB00</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--    Needed for leanback fuckery    -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryDandelionYellow</item>
     </style>
 
@@ -436,7 +427,7 @@
         <item name="colorPrimaryDark">#306981</item>
         <item name="colorAccent">#51b0d7</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--    Needed for leanback fuckery    -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryCoolBlue</item>
     </style>
 
@@ -446,15 +437,10 @@
         <item name="colorPrimaryDark">#6B51AB</item>
         <item name="colorAccent">#7961B4</item>
         <item name="colorOnPrimary">@color/whiteText</item>
-        <!--    Needed for leanback fuckery    -->
+        <!-- Required by Leanback (Android TV) -->
         <item name="android:colorAccent">@color/colorPrimaryLavender</item>
     </style>
 
-    <style name="customRatingBar" parent="@style/Widget.AppCompat.RatingBar">
-
-        <item name="android:progressDrawable">@drawable/abc_ratingbar_indicator_material</item>
-        <item name="android:indeterminateDrawable">@drawable/abc_ratingbar_indicator_material</item>
-    </style>
 
     <style name="LoadedStyle">
         <item name="android:navigationBarColor">?attr/primaryGrayBackground</item>
@@ -577,9 +563,6 @@
         <item name="android:windowBackground">@drawable/dialog__window_background</item>
     </style>
 
-    <style name="AlertDialogCustomTransparent" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@color/transparent</item>
-    </style>
 
     <style name="DialogFullscreen">
         <item name="android:windowEnterAnimation">@anim/enter_anim</item>
@@ -718,7 +701,7 @@
         <item name="android:textColor">?attr/iconGrayBackground</item>
         <item name="rippleColor">?attr/primaryBlackBackground</item>
     </style>
-    <!-- This is so shit, because android has no native way to either changing the layout (android:layout) or changing the layout_height for no reason.
+    <!-- Android provides no native way to change the dialog button layout (android:layout) or its layout_height.
     So the only way to shrink the buttons is by using insetTop+insetBottom along with the drawable.
     https://android.googlesource.com/platform/frameworks/base/+/master/core/res/res/layout/alert_dialog.xml <- old xml for reference, but new use m3_alert_dialog
     -->
@@ -809,14 +792,6 @@
         <item name="android:minWidth">0dp</item>
     </style>
 
-    <style name="RoundedSelectableButtonIcon" parent="RoundedSelectableButton">
-        <item name="minWidth">0dp</item>
-        <item name="iconTint">?attr/textColor</item>
-        <item name="iconGravity">textStart</item>
-        <item name="iconPadding">0dp</item>
-        <item name="android:layout_width">35dp</item>
-        <!--<item name="android:layout_height">35dp</item>-->
-    </style>
 
     <style name="ExtendedFloatingActionButton">
         <item name="elevation">0dp</item>
@@ -833,24 +808,6 @@
         <item name="android:layout_height">wrap_content</item>
     </style>
 
-    <style name="RoundedSelectableButton">
-        <item name="backgroundTint">@color/toggle_button</item>
-        <item name="rippleColor">@color/textColor</item>
-        <item name="android:textColor">@color/toggle_button_text</item>
-        <item name="cornerRadius">100dp</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/toggle_button_outline</item>
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">45dp</item>
-        <item name="android:paddingTop">0dp</item>
-        <item name="android:paddingBottom">0dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <!--<item name="android:layout_marginStart">10dp</item>-->
-        <item name="android:layout_marginEnd">5dp</item>
-        <item name="textAllCaps">false</item>
-        <item name="android:textSize">13sp</item>
-    </style>
 
     <style name="MultiSelectButton" parent="BlackButton">
         <item name="android:layout_height">40dp</item>
@@ -863,16 +820,6 @@
         <item name="rippleColor">?attr/textColor</item>
     </style>
 
-    <style name="SelectableButton" parent="NiceButton">
-        <item name="android:layout_height">40dp</item>
-        <item name="android:layout_width">wrap_content</item>
-
-        <item name="strokeColor">@color/selectable_black</item>
-        <item name="backgroundTint">@color/selectable_white</item>
-        <item name="iconTint">@color/selectable_black</item>
-        <item name="android:textColor">@color/selectable_black</item>
-        <item name="rippleColor">@color/selectable_black</item>
-    </style>
 
     <style name="VideoButton">
         <item name="android:stateListAnimator">@null</item>
@@ -896,32 +843,8 @@
         <item name="android:layout_marginEnd">10dp</item>
     </style>
 
-    <style name="SyncButton" parent="NiceButton">
-        <item name="rippleColor">?attr/white</item>
-        <item name="iconTint">?attr/textColor</item>
-        <item name="android:layout_columnWeight">1</item>
-        <item name="android:layout_rowWeight">1</item>
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:textColor">?attr/textColor</item>
-        <item name="backgroundTint">@color/toggle_button</item>
-        <item name="android:layout_marginBottom">10dp</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/toggle_button_outline</item>
-    </style>
 
-    <style name="Tag" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">@color/tag_stroke_color</item>
-    </style>
 
-    <style name="ResultButtonTV" parent="@style/RegularButtonTV">
-        <item name="android:tag">@string/tv_no_focus_tag</item>
-        <item name="iconGravity">start</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:layout_width">250dp</item>
-        <item name="android:layout_marginBottom">5dp</item>
-        <item name="android:layout_marginStart">0dp</item>
-        <item name="android:layout_marginEnd">0dp</item>
-    </style>
 
     <style name="SelectableButtonTV" parent="RegularButtonTV">
         <item name="icon">@drawable/ic_baseline_check_24_listview</item>

@@ -100,7 +100,6 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
 
     override suspend fun doWork(): Result {
         try {
-//        println("Update subscriptions!")
             context.createNotificationChannel(
                 SUBSCRIPTION_CHANNEL_ID,
                 SUBSCRIPTION_CHANNEL_NAME,
@@ -219,7 +218,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
             logError(t)
             // ye, while this is not correct, but because gods know why android just crashes
             // and this causes major battery usage as it retries it inf times. This is better, just
-            // in case android decides to be android and fuck us
+            // in case the system keeps rescheduling the worker.
             return Result.success()
         }
     }
