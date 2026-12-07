@@ -131,7 +131,6 @@ object ChromecastSubtitlesScreen : SearchableSettings {
                         preference = store.field(SaveChromeCaptionStyle::edgeColor) { newValue ->
                             copy(edgeColor = newValue)
                         },
-                        //enabled = state.edgeType != EDGE_TYPE_NONE,
                         title = stringResource(R.string.subs_outline_color),
                         icon = painterResource(R.drawable.border_color_24px),
                     ),

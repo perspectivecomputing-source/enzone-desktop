@@ -235,7 +235,6 @@ object SettingsPlayerScreen : SearchableSettings {
                         title = stringResource(R.string.double_tap_to_seek_amount_settings),
                         icon = painterResource(R.drawable.go_forward_30),
                         valueRange = 5..60,
-                        //steps = 10,
                     ),
                 )
             ),
@@ -249,7 +248,6 @@ object SettingsPlayerScreen : SearchableSettings {
                         subtitle = stringResource(R.string.android_tv_interface_on_seek_settings_summary),
                         icon = painterResource(R.drawable.go_forward_30),
                         valueRange = 5..60,
-                        //steps = 10,
                     ),
                     Preference.PreferenceItem.SliderPreference(
                         preference = settings.player.tvSeekOffTime,
@@ -257,7 +255,6 @@ object SettingsPlayerScreen : SearchableSettings {
                         subtitle = stringResource(R.string.android_tv_interface_off_seek_settings_summary),
                         icon = painterResource(R.drawable.go_forward_30),
                         valueRange = 5..60,
-                        //steps = 10,
                     ),
                 )
             ),
@@ -295,16 +292,6 @@ object SettingsPlayerScreen : SearchableSettings {
                     ),
 
                     // Unsure if we want to have MultiSelectListPreference or boolean
-                    /*Preference.PreferenceItem.MultiSelectListPreference(
-                        preference = settings.player.showPlayerInfo,
-                        title = stringResource(R.string.limit_title_rez),
-                        icon = painterResource(R.drawable.ic_baseline_text_format_24),
-                        entries = persistentMapOf(
-                            ShowPlayerInfo.Name to stringResource(R.string.source_name),
-                            ShowPlayerInfo.Resolution to stringResource(R.string.resolution),
-                            ShowPlayerInfo.VideoInfo to stringResource(R.string.video_info),
-                        )
-                    ), */
                 )
             ),
             Preference.PreferenceGroup(

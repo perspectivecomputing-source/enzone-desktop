@@ -322,7 +322,7 @@ class SelectSourceController(val view: ImageView, val activity: ControllerActivi
                                             JSONObject()
                                         )
                                     ) {
-                                        println("FAILED TO LOAD NEXT ITEM")
+                                        Log.w("ControllerActivity", "Failed to load next cast item")
                                     }
                                     isLoadingMore = false
                                 }
@@ -333,7 +333,7 @@ class SelectSourceController(val view: ImageView, val activity: ControllerActivi
                 }
             }
         } catch (e: Exception) {
-            println(e)
+            logError(e)
         }
     }
 

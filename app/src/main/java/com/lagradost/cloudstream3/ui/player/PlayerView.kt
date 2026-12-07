@@ -340,7 +340,7 @@ class PlayerView @JvmOverloads constructor(
             }
 
             /**
-             * This might seam a bit fucky and that is because it is, the seek event is captured twice, once by the player
+             * This is intentionally unusual: the seek event is captured twice, once by the player
              * and once by the UI even if it should only be registered once by the UI.
              */
             exoPlayerView?.findViewById<DefaultTimeBar>(R.id.exo_progress)

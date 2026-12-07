@@ -6,9 +6,6 @@ object DesktopErrorReporter {
     private val lock = Any()
     private val errors = mutableListOf<String>()
 
-    @Volatile
-    var onUpdate: ((Int) -> Unit)? = null
-
     fun report(title: String, throwable: Throwable? = null) {
         val message = buildString {
             append("[")
@@ -25,7 +22,6 @@ object DesktopErrorReporter {
         }
         println(message)
         DesktopDebugLog.error("app", title, throwable)
-        onUpdate?.invoke(getCount())
     }
 
     fun getSnapshot(): String {

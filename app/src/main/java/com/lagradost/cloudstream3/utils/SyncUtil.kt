@@ -45,7 +45,7 @@ object SyncUtil {
                             return it
                         } ?: kotlin.run {
                             if (slug.endsWith("-dub")) {
-                                println("testing non -dub slug $slug")
+                                Log.d(TAG, "Retrying without -dub suffix: $slug")
                                 getIdsFromSlug(slug.removeSuffix("-dub"), realSite)?.let {
                                     return it
                                 }

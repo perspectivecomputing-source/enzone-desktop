@@ -98,10 +98,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.desktop.player.InAppPlayerController
+import com.lagradost.cloudstream3.desktop.player.SubtitleCue
+import com.lagradost.cloudstream3.desktop.player.SubtitleCues
+import com.lagradost.cloudstream3.desktop.player.SubtitleLoader
 import com.lagradost.cloudstream3.desktop.player.PlayerLinkHandler
 import com.lagradost.cloudstream3.desktop.storage.WatchHistory
 import com.lagradost.cloudstream3.desktop.debug.DesktopDebugLog
@@ -143,11 +145,15 @@ private val ScrubberTimeStyle = TextStyle(
     fontFeatureSettings = "tnum",
 )
 
-private data class ProviderSubtitle(val lang: String, val url: String)
+private data class ProviderSubtitle(
+    val lang: String,
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+)
 
 private sealed class SubtitleSelection {
     data object Off : SubtitleSelection()
-    data class External(val url: String) : SubtitleSelection()
+    data class External(val url: String, val headers: Map<String, String> = emptyMap()) : SubtitleSelection()
     data class Embedded(val id: Int) : SubtitleSelection()
 }
 
@@ -184,6 +190,8 @@ fun ComposePlayerScreen(
     var tracksMenuOpen by remember { mutableStateOf(false) }
     var audioMenuOpen by remember { mutableStateOf(false) }
     var subtitleSelection by remember { mutableStateOf<SubtitleSelection>(SubtitleSelection.Off) }
+    var subtitleCues by remember { mutableStateOf<List<SubtitleCue>>(emptyList()) }
+    var captionText by remember { mutableStateOf<String?>(null) }
     var vlcAudioTracks by remember { mutableStateOf<List<InAppPlayerController.MediaTrack>>(emptyList()) }
     var vlcSubtitleTracks by remember { mutableStateOf<List<InAppPlayerController.MediaTrack>>(emptyList()) }
     var currentAudioTrackId by remember { mutableStateOf(-1) }
@@ -352,6 +360,7 @@ fun ComposePlayerScreen(
     val onEmergencyUnlock by rememberUpdatedState(newValue = { emergencyUnlockWindow() })
     val onLeavePlayer by rememberUpdatedState(newValue = { leavePlayer() })
     val isFullscreen by rememberUpdatedState(fullscreen)
+    val latestCues by rememberUpdatedState(subtitleCues)
 
     // Resolve streams; auto-start the first valid link as soon as it arrives.
     // SnapshotStateList must only be mutated on the main thread — IO callbacks hop via channels.
@@ -371,7 +380,7 @@ fun ComposePlayerScreen(
                     if (providerSubtitles.none { it.url == sub.url }) {
                         providerSubtitles.add(sub)
                         if (subtitleSelection is SubtitleSelection.Off) {
-                            subtitleSelection = SubtitleSelection.External(sub.url)
+                            subtitleSelection = SubtitleSelection.External(sub.url, sub.headers)
                         }
                         DesktopDebugLog.selection(
                             "subtitle + ${sub.lang} total=${providerSubtitles.size}"
@@ -403,7 +412,7 @@ fun ComposePlayerScreen(
                             val url = sub.url.trim()
                             if (url.isNotBlank()) {
                                 val lang = sub.lang.trim().ifBlank { "Unknown" }
-                                subChannel.trySend(ProviderSubtitle(lang, url))
+                                subChannel.trySend(ProviderSubtitle(lang, url, sub.headers.orEmpty()))
                             }
                         },
                         callback = { found: ExtractorLink ->
@@ -594,6 +603,48 @@ fun ComposePlayerScreen(
         }
     }
 
+    // The callback video surface never blends LibVLC subpictures, so captions are drawn from the file.
+    LaunchedEffect(subtitleSelection, activeLink?.url, controller) {
+        val sel = subtitleSelection
+        if (sel is SubtitleSelection.Off) {
+            subtitleCues = emptyList()
+            captionText = null
+            return@LaunchedEffect
+        }
+        val headers = buildMap {
+            putAll(activeLink?.headers.orEmpty())
+            if (sel is SubtitleSelection.External) putAll(sel.headers)
+        }
+        val url = when (sel) {
+            is SubtitleSelection.External -> sel.url
+            is SubtitleSelection.Embedded -> {
+                val player = controller
+                var slaves = player?.subtitleSlaveUris().orEmpty()
+                if (slaves.isEmpty() && player != null) {
+                    delay(700)
+                    slaves = player.subtitleSlaveUris()
+                }
+                val embedded = vlcSubtitleTracks.filter { it.id >= 0 }
+                val index = embedded.indexOfFirst { it.id == sel.id }
+                slaves.getOrNull(index) ?: slaves.singleOrNull()
+            }
+            SubtitleSelection.Off -> null
+        }
+        if (url.isNullOrBlank()) {
+            subtitleCues = emptyList()
+            if (sel is SubtitleSelection.Embedded) {
+                DesktopDebugLog.info("player", "embedded caption has no text file to draw")
+            }
+            return@LaunchedEffect
+        }
+        val cues = withContext(Dispatchers.IO) {
+            runCatching { SubtitleLoader.load(url, headers) }.getOrDefault(emptyList())
+        }
+        if (!isActive) return@LaunchedEffect
+        subtitleCues = cues
+        DesktopDebugLog.info("player", "caption cues=${cues.size}")
+    }
+
     LaunchedEffect(controller) {
         val player = controller ?: return@LaunchedEffect
         while (isActive) {
@@ -605,6 +656,7 @@ fun ComposePlayerScreen(
             playing = player.isPlaying()
             muted = player.isMuted()
             rate = player.playbackRate()
+            captionText = SubtitleCues.textAt(latestCues, player.currentPositionMillis())
             delay(250)
         }
     }
@@ -710,6 +762,25 @@ fun ComposePlayerScreen(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() }
                     ) { togglePlay() }
+            )
+        }
+
+        val caption = captionText
+        if (!caption.isNullOrBlank() && error == null && resolveError == null) {
+            Text(
+                text = caption,
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                lineHeight = 28.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 80.dp)
+                    .padding(bottom = if (controlsVisible || !playing) 168.dp else 56.dp)
+                    .widthIn(max = 920.dp)
+                    .background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
             )
         }
 
@@ -1189,7 +1260,7 @@ private fun PlayerOptionsBar(
                                     color = Color.White
                                 )
                             },
-                            onClick = { onSelectSubtitle(SubtitleSelection.External(sub.url)) }
+                            onClick = { onSelectSubtitle(SubtitleSelection.External(sub.url, sub.headers)) }
                         )
                     }
                 }

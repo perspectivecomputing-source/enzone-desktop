@@ -84,8 +84,6 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
                 }
             })
         }
-
-        var clickCallback: ((SearchClickCallback) -> Unit)? = null
     }
 
     private var providers: Set<String>? = null
@@ -113,11 +111,6 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
         searchViewModel = ViewModelProvider(this)[SearchViewModel::class.java]
         bottomSheetDialog?.ownShow()
         return super.onCreateView(inflater, container, savedInstanceState)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        clickCallback = null
     }
 
     fun search(context: Context?, query: String, isQuickSearch: Boolean): Boolean {
@@ -190,12 +183,6 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
                     id = "quickSearchMasterRecycler".hashCode(),
                     { callback ->
                         SearchHelper.handleSearchClickCallback(callback)
-                        //when (callback.action) {
-                        //SEARCH_ACTION_LOAD -> {
-                        //    clickCallback?.invoke(callback)
-                        //}
-                        //    else -> SearchHelper.handleSearchClickCallback(activity, callback)
-                        //}
                     },
                     { item ->
                         bottomSheetDialog = activity?.loadHomepageList(item, dismissCallback = {
@@ -280,7 +267,6 @@ class QuickSearchFragment : BaseFragment<QuickSearchBinding>(
                 }
 
                 is Resource.Failure -> {
-                    // Toast.makeText(activity, "Server error", Toast.LENGTH_LONG).show()
                     searchExitIcon?.alpha = 1f
                     binding.quickSearchLoadingBar.alpha = 0f
                 }

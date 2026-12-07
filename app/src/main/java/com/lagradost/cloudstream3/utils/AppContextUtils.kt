@@ -110,7 +110,7 @@ object AppContextUtils {
     }
 
     fun BottomSheetDialog?.ownShow() {
-        // the reason for this is because show has a shitty animation we don't want
+        // Disable the default show animation, which is not wanted here.
         this?.window?.setWindowAnimations(-1)
         this?.show()
         Handler(Looper.getMainLooper()).postDelayed({
@@ -118,25 +118,13 @@ object AppContextUtils {
         }, 200)
     }
 
-    //fun Context.deleteFavorite(data: SearchResponse) {
-    //    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-    //    safe {
-    //        val existingId =
-    //            getWatchNextProgramByVideoId(data.url, this).second ?: return@safe
-    //        contentResolver.delete(
-//
-    //            TvContractCompat.buildWatchNextProgramUri(existingId),
-    //            null, null
-    //        )
-    //    }
-    //}
     fun String?.html(): Spanned {
         return getHtmlText(this ?: return "".toSpanned())
     }
 
     private fun getHtmlText(text: String): Spanned {
         return try {
-            // I have no idea if this can throw any error, but I dont want to try
+            // Defensive: guard against malformed HTML input.
             HtmlCompat.fromHtml(
                 text, HtmlCompat.FROM_HTML_MODE_LEGACY
             )
@@ -267,8 +255,6 @@ object AppContextUtils {
     fun findFirstWatchNextProgram(context: Context, predicate: (Cursor) -> Boolean):
             Pair<WatchNextProgram?, Long?> {
         val COLUMN_WATCH_NEXT_ID_INDEX = 0
-//        val COLUMN_WATCH_NEXT_INTERNAL_PROVIDER_ID_INDEX = 1
-//        val COLUMN_WATCH_NEXT_COLUMN_BROWSABLE_INDEX = 2
 
         val cursor = context.contentResolver.query(
             TvContractCompat.WatchNextPrograms.CONTENT_URI,
@@ -392,7 +378,6 @@ object AppContextUtils {
         ) ?: return hashSet
 
         val names = DubStatus.values().map { it.name }.toHashSet()
-        //if(realSet.isEmpty()) return hashSet
 
         return list.filter { names.contains(it) }.map { DubStatus.valueOf(it) }.toHashSet()
     }
@@ -400,7 +385,6 @@ object AppContextUtils {
     fun Context.getApiProviderLangSettings(): HashSet<String> {
         val settingsManager = PreferenceManager.getDefaultSharedPreferences(this)
         val hashSet = hashSetOf(AllLanguagesName) // def is all languages
-//        hashSet.add("en") // def is only en
         val list = settingsManager.getStringSet(
             this.getString(R.string.provider_lang_key),
             hashSet
@@ -448,7 +432,7 @@ object AppContextUtils {
     fun Context.filterProviderByPreferredMedia(hasHomePageIsRequired: Boolean = true): List<MainAPI> {
         // We are getting the weirdest crash ever done:
         // java.lang.ClassCastException: com.lagradost.cloudstream3.TvType cannot be cast to com.lagradost.cloudstream3.TvType
-        // Trying fixing using classloader fuckery
+        // Work around it by temporarily switching the thread context class loader.
         val oldLoader = Thread.currentThread().contextClassLoader
         Thread.currentThread().contextClassLoader = TvType::class.java.classLoader
 
@@ -482,15 +466,10 @@ object AppContextUtils {
     fun Context.filterSearchResultByFilmQuality(data: List<SearchResponse>): List<SearchResponse> {
         // Filter results omitting entries with certain quality
         if (data.isNotEmpty()) {
-            val filteredSearchQuality = AppSettings(this).ui.filterQuality.get() /*PreferenceManager.getDefaultSharedPreferences(this)
-                ?.getStringSet(getString(R.string.pref_filter_search_quality_key), setOf())
-                ?.mapNotNull { entry ->
-                    entry.toIntOrNull() ?: return@mapNotNull null
-                } ?: listOf()*/
+            val filteredSearchQuality = AppSettings(this).ui.filterQuality.get()
             if (filteredSearchQuality.isNotEmpty()) {
                 return data.filter { item ->
-                    val searchQualVal = item.quality //?.ordinal ?: -1
-                    //Log.i("filterSearch", "QuickSearch item => ${item.toJson()}")
+                    val searchQualVal = item.quality
                     !filteredSearchQuality.contains(searchQualVal)
                 }
             }
@@ -501,18 +480,13 @@ object AppContextUtils {
     fun Context.filterHomePageListByFilmQuality(data: HomePageList): HomePageList {
         // Filter results omitting entries with certain quality
         if (data.list.isNotEmpty()) {
-            val filteredSearchQuality = AppSettings(this).ui.filterQuality.get() /*PreferenceManager.getDefaultSharedPreferences(this)
-                ?.getStringSet(getString(R.string.pref_filter_search_quality_key), setOf())
-                ?.mapNotNull { entry ->
-                    entry.toIntOrNull() ?: return@mapNotNull null
-                } ?: listOf()*/
+            val filteredSearchQuality = AppSettings(this).ui.filterQuality.get()
             if (filteredSearchQuality.isNotEmpty()) {
                 return HomePageList(
                     name = data.name,
                     isHorizontalImages = data.isHorizontalImages,
                     list = data.list.filter { item ->
-                        val searchQualVal = item.quality //?.ordinal ?: -1
-                        //Log.i("filterSearch", "QuickSearch item => ${item.toJson()}")
+                        val searchQualVal = item.quality
                         !filteredSearchQuality.contains(searchQualVal)
                     }
                 )
@@ -699,8 +673,6 @@ object AppContextUtils {
         }
     }
 
-    //private val viewModel: ResultViewModel by activityViewModels()
-
     private fun getResultsId(): Int {
         return if (Globals.isLayout(Globals.TV or Globals.EMULATOR)) {
             R.id.global_to_navigation_results_tv
@@ -735,7 +707,6 @@ object AppContextUtils {
         }
 
         this.runOnUiThread {
-            // viewModelStore.clear()
             this.navigate(
                 getResultsId(),
                 ResultFragment.newInstance(url, apiName, name, startAction, startValue)
@@ -757,7 +728,6 @@ object AppContextUtils {
         startValue: Int? = null,
     ) {
         this?.runOnUiThread {
-            // viewModelStore.clear()
             this.navigate(
                 getResultsId(),
                 ResultFragment.newInstance(card, startAction, startValue)
@@ -817,8 +787,7 @@ object AppContextUtils {
                 task.result
             }
         } catch (e: Exception) {
-            println(e)
-            // Track non-fatal
+            logError(e)
             return false
         }
 

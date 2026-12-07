@@ -23,8 +23,6 @@ object DesktopPluginFavourites {
     fun isFavourite(repositoryUrl: String, internalName: String): Boolean =
         _keys.value.contains(favouriteKey(repositoryUrl, internalName))
 
-    fun isFavouriteKey(key: String): Boolean = _keys.value.contains(key)
-
     /** Returns true if now favourited. */
     fun toggle(repositoryUrl: String, internalName: String): Boolean {
         val key = favouriteKey(repositoryUrl, internalName)
@@ -40,8 +38,6 @@ object DesktopPluginFavourites {
         DesktopDataStore.setKey(KEY, current.toList())
         return nowFavourite
     }
-
-    fun count(): Int = _keys.value.size
 
     private fun load(): Set<String> {
         val list = DesktopDataStore.getKey<List<String>>(KEY) ?: return emptySet()

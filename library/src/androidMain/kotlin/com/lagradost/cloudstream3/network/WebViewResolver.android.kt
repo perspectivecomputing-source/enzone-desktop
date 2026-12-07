@@ -137,8 +137,7 @@ actual class WebViewResolver actual constructor(
                     if (userAgent != null) {
                         settings.userAgentString = userAgent
                     }
-                    // Blocks unnecessary images, remove if captcha fucks.
-//                    settings.blockNetworkImage = true
+                    // Images are intentionally not blocked (settings.blockNetworkImage): blocking them can break captcha challenges.
                 }
 
                 webView?.webViewClient = object : WebViewClient() {
@@ -201,13 +200,13 @@ actual class WebViewResolver actual constructor(
                             ".srt",
                             ".ts",
                             ".gif",
-                            // Warning, this might fuck some future sites, but it's used to make Sflix work.
+                            // Required for Sflix; may break sites that depend on WebSocket requests.
                             "wss://"
                         )
 
                         /** NOTE!  request.requestHeaders is not perfect!
                          *  They don't contain all the headers the browser actually gives.
-                         *  Overriding with okhttp might fuck up otherwise working requests,
+                         *  Overriding with okhttp might break otherwise working requests,
                          *  e.g the recaptcha request.
                          * */
                         return@runBlocking try {

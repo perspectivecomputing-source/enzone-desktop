@@ -30,7 +30,6 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
-// import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
@@ -626,11 +625,9 @@ class CS3IPlayer : IPlayer {
             stop()
             release()
         }
-        //simpleCache?.release()
 
         exoPlayer = null
         event(PlayerAttachedEvent(null))
-        //simpleCache = null
     }
 
     override fun onStop() {
@@ -1021,7 +1018,6 @@ class CS3IPlayer : IPlayer {
                     )
 
                     CSPlayerEvent.SkipCurrentChapter -> {
-                        //val dur = this@CS3IPlayer.getDuration() ?: return@apply
                         getCurrentTimestamp()?.let { lastTimeStamp ->
                             if (lastTimeStamp.skipToNextEpisode) {
                                 handleEvent(CSPlayerEvent.NextEpisode, source)
@@ -1050,7 +1046,7 @@ class CS3IPlayer : IPlayer {
     private var eventLooperIndex = 0
     private fun torrentEventLooper(hash: String) = ioSafe {
         eventLooperIndex += 2
-        // very shitty, but should work fine
+        // Busy-wait workaround:
         // release player is called once for the new link
         val currentIndex = eventLooperIndex + 1
         while (eventLooperIndex <= currentIndex && eventHandler != null) {
@@ -1181,7 +1177,7 @@ class CS3IPlayer : IPlayer {
                     val style = CustomDecoder.style
                     // Custom TextOutput to apply cue styling and rules to all subtitles
                     val customTextOutput = TextOutput { cue ->
-                        // Do not remove filterNotNull as Java typesystem is fucked
+                        // Do not remove filterNotNull: Java platform types can contain nulls
                         val (bitmapCues, textCues) = cue.cues.toList()
                             .partition { it.bitmap != null }
 
@@ -1641,9 +1637,6 @@ class CS3IPlayer : IPlayer {
                     super.onPlayerError(error)
                 }
 
-                //override fun onCues(cues: MutableList<Cue>) {
-                //    super.onCues(cues.map { cue -> cue.buildUpon().setText("Hello world").setSize(Cue.DIMEN_UNSET).build() })
-                //}
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     super.onIsPlayingChanged(isPlaying)
@@ -1711,7 +1704,6 @@ class CS3IPlayer : IPlayer {
         timeStamps.forEach { timestamp ->
             exoPlayer?.createMessage { _, _ ->
                 updatedTime(source = PlayerEventSource.Player)
-                //if (payload is EpisodeSkip.SkipStamp) // this should always be true
                 //    onTimestampInvoked?.invoke(payload)
             }
                 ?.setLooper(Looper.getMainLooper())

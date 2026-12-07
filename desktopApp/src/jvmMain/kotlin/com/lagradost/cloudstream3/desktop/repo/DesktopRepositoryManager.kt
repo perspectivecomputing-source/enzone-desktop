@@ -134,31 +134,6 @@ object DesktopRepositoryManager {
         manifest
     }
 
-    suspend fun getCachedRepository(url: String): Repository? {
-        if (repoCache.containsKey(url)) return repoCache[url]
-        val repo = fetchRepository(url)
-        if (repo != null) repoCache[url] = repo
-        return repo
-    }
-
-    suspend fun getCachedPlugins(listUrl: String): List<SitePlugin> {
-        if (pluginsCache.containsKey(listUrl)) return pluginsCache[listUrl]!!
-        val plugins = fetchPlugins(listUrl).filter { it.status != 0 }
-        pluginsCache[listUrl] = plugins
-
-        val newIcons = remotePluginIcons.value.toMutableMap()
-        plugins.forEach { remotePlugin ->
-            val remoteIcon = remotePlugin.iconUrl
-            if (!remoteIcon.isNullOrEmpty()) {
-                newIcons[remotePlugin.internalName] = remoteIcon
-                newIcons[remotePlugin.name] = remoteIcon
-            }
-        }
-        remotePluginIcons.value = newIcons
-
-        return plugins
-    }
-
     fun readPluginManifest(jarFile: File): Map<String, Any>? {
         try {
             java.util.zip.ZipFile(jarFile).use { zip ->

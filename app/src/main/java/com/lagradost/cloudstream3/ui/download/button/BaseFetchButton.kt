@@ -36,17 +36,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
     lateinit var progressBar: ContentLoadingProgressBar
     var progressText: TextView? = null
 
-    /* val gid: String? get() = sessionIdToGid[persistentId]
-
-    // used for resuming data
-    var _lastRequestOverride: UriRequest? = null
-    var lastRequest: UriRequest?
-        get() = _lastRequestOverride ?: sessionIdToLastRequest[persistentId]
-        set(value) {
-            _lastRequestOverride = value
-        }
-
-    var files: List<AbstractClient.JsonFile> = emptyList() */
     protected var isZeroBytes: Boolean = true
 
     fun inflate(@LayoutRes layout: Int) {
@@ -61,7 +50,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
     var doSetProgress = true
 
     open fun resetViewData() {
-        // lastRequest = null
         progressText = null
         isZeroBytes = true
         doSetProgress = true
@@ -145,7 +133,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
                             formatShortFileSize(context, downloadedBytes)
                         val totalFormattedSizeString = formatShortFileSize(context, totalBytes)
                         text =
-                                // if (isTextPercentage) "%d%%".format(setCurrentBytes * 100L / setTotalBytes) else
                             context?.getString(R.string.download_size_format)
                                 ?.format(currentFormattedSizeString, totalFormattedSizeString)
                     }
@@ -170,10 +157,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
         }
     }
 
-    /*fun downloadEvent(data: Pair<Int, VideoDownloadManager.DownloadActionType>) {
-        val (id, action) = data
-
-    }*/
 
     fun downloadProgressEvent(data: Triple<Int, Long, Long>) {
         val (id, bytesDownloaded, bytesTotal) = data
@@ -188,7 +171,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
     override fun onAttachedToWindow() {
         VideoDownloadManager.downloadStatusEvent += ::downloadStatusEvent
         VideoDownloadManager.downloadDeleteEvent += ::downloadDeleteEvent
-        // VideoDownloadManager.downloadEvent += ::downloadEvent
         VideoDownloadManager.downloadProgressEvent += ::downloadProgressEvent
 
         val pid = persistentId
@@ -203,7 +185,6 @@ abstract class BaseFetchButton(context: Context, attributeSet: AttributeSet) :
     override fun onDetachedFromWindow() {
         VideoDownloadManager.downloadStatusEvent -= ::downloadStatusEvent
         VideoDownloadManager.downloadDeleteEvent -= ::downloadDeleteEvent
-        // VideoDownloadManager.downloadEvent -= ::downloadEvent
         VideoDownloadManager.downloadProgressEvent -= ::downloadProgressEvent
 
         super.onDetachedFromWindow()

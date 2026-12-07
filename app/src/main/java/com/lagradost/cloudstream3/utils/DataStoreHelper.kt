@@ -557,7 +557,6 @@ object DataStoreHelper {
     }
 
     fun migrateResumeWatching() {
-        // if (getKey<Boolean>(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) {
         setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true)
         getAllResumeStateIdsOld()?.forEach { id ->
             getLastWatchedOld(id)?.let {
@@ -572,7 +571,6 @@ object DataStoreHelper {
                 removeLastWatchedOld(it.parentId)
             }
         }
-        // }
     }
 
     fun setLastWatched(

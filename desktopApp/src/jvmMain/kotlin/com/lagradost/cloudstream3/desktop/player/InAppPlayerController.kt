@@ -19,6 +19,7 @@ import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer
+import uk.co.caprica.vlcj.media.MediaSlaveType
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.BufferFormatCallbackAdapter
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.RenderCallbackAdapter
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.format.RV32BufferFormat
@@ -39,9 +40,6 @@ class InAppPlayerController private constructor(
 
     var videoFrame by mutableStateOf<ImageBitmap?>(null)
         private set
-
-    val mediaPlayerApi: MediaPlayer
-        get() = mediaPlayer
 
     private val renderCallback = object : RenderCallbackAdapter() {
         override fun onDisplay(mediaPlayer: MediaPlayer, rgbBuffer: IntArray) {
@@ -200,14 +198,6 @@ class InAppPlayerController private constructor(
         mediaPlayer.controls().setRate(rate.coerceIn(0.25f, 3f))
     }
 
-    fun cyclePlaybackRate(): Float {
-        val rates = floatArrayOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-        val current = playbackRate()
-        val next = rates.firstOrNull { it > current + 0.01f } ?: rates.first()
-        setPlaybackRate(next)
-        return next
-    }
-
     /** Embedded / sideloaded tracks available from LibVLC after playback starts. */
     data class MediaTrack(val id: Int, val name: String)
 
@@ -268,6 +258,17 @@ class InAppPlayerController private constructor(
         setSubtitleTrack(-1)
     }
 
+    /** Subtitle files LibVLC attached as slaves. The callback surface never draws these. */
+    fun subtitleSlaveUris(): List<String> {
+        if (released.get()) return emptyList()
+        return runCatching {
+            mediaPlayer.media().slaves().get()
+                .filter { it.type() == MediaSlaveType.SUBTITLE }
+                .map { it.uri() }
+                .filter { it.isNotBlank() }
+        }.getOrDefault(emptyList())
+    }
+
     fun positionFraction(): Float {
         if (released.get()) return 0f
         val len = mediaPlayer.status().length()
@@ -277,6 +278,12 @@ class InAppPlayerController private constructor(
 
     fun currentPositionSeconds(): Long = lastPosSec.get()
 
+    fun currentPositionMillis(): Long {
+        if (released.get()) return lastPosSec.get() * 1000L
+        return runCatching { mediaPlayer.status().time().coerceAtLeast(0L) }
+            .getOrDefault(lastPosSec.get() * 1000L)
+    }
+
     fun durationSeconds(): Long {
         val dur = durationSec.get()
         if (dur > 0) return dur
@@ -285,8 +292,6 @@ class InAppPlayerController private constructor(
     }
 
     fun currentPositionLabel(): String = formatTime(currentPositionSeconds())
-
-    fun durationLabel(): String = formatTime(durationSeconds())
 
     fun labelForFraction(fraction: Float): String {
         val dur = durationSeconds()

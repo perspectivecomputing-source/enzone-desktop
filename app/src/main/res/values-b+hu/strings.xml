@@ -5,7 +5,6 @@
     <string name="next_episode_time_hour_format" formatted="true">%1$dó%2$dp</string>
     <string name="next_episode_time_min_format" formatted="true">%dp</string>
     <string name="episode_poster_img_des">Epizód Plakát</string>
-    <string name="home_main_poster_img_des">Fő Plakát</string>
     <string name="go_back_img_des">Vissza</string>
     <string name="home_change_provider_img_des">Szolgáltató Váltás</string>
     <string name="player_speed_text_format" formatted="true">Sebesség (%.2fx)</string>
@@ -21,19 +20,15 @@
     <string name="delete">Törlés</string>
     <string name="cancel">Mégse</string>
     <string name="pause">Szüneteltetés</string>
-    <string name="queued">sorba állítva</string>
     <string name="resize_fit">Igazítás</string>
     <string name="resize_fill">Kitöltés</string>
     <string name="resize_zoom">Nagyítás</string>
-    <string name="all">Összes</string>
     <string name="tracks">Zeneszámok</string>
-    <string name="home_next_random_img_des">Következő véletlenszerű</string>
     <string name="logout">Kijelentkezés</string>
     <string name="login">Bejelentkezés</string>
     <string name="none">Semmi</string>
     <string name="title">Cím</string>
     <string name="loading">Betöltés…</string>
-    <string name="status">Állapot</string>
     <string name="show_title">Forrás címe</string>
     <string name="history">Előzmények</string>
     <string name="eigengraumode_settings">Visszajátszás sebessége</string>
@@ -50,7 +45,6 @@
     <string name="search_hint">Keresés…</string>
     <string name="search_hint_site" formatted="true">Keresés %s…</string>
     <string name="no_data">Nincs adat</string>
-    <string name="episode_more_options_des">Több opció</string>
     <string name="next_episode">Következő epizód</string>
     <string name="result_tags">Műfajok</string>
     <string name="result_share">Megosztás</string>
@@ -71,7 +65,6 @@
     <string name="go_back">Vissza</string>
     <string name="download_done">Letöltés kész</string>
     <string name="stream">Hálózati stream</string>
-    <string name="error_loading_links_toast">Hiba a linkek betöltésekor</string>
     <string name="download_storage_text">Belső tárhely</string>
     <string name="app_dubbed_text">Dub</string>
     <string name="app_subbed_text">Sub</string>
@@ -83,16 +76,12 @@
     <string name="home_expanded_hide">Elrejtés</string>
     <string name="home_play">Lejátszás</string>
     <string name="home_info">Információ</string>
-    <string name="filter_bookmarks">Könyvjelző szűrése</string>
-    <string name="error_bookmarks_text">Könyvjelzők</string>
-    <string name="action_remove_from_bookmarks">Eltávolítás</string>
     <string name="action_add_to_bookmarks">Megtekintés állapotának beállítása</string>
     <string name="sort_apply">Alkalmazás</string>
     <string name="sort_copy">Másolás</string>
     <string name="sort_close">Bezárás</string>
     <string name="sort_clear">Törlés</string>
     <string name="sort_save">Mentés</string>
-    <string name="player_speed">Lejátszás sebessége</string>
     <string name="subtitles_settings">Felirat beállítások</string>
     <string name="subs_text_color">Szövegszín</string>
     <string name="subs_outline_color">Körvonal szín</string>
@@ -100,8 +89,6 @@
     <string name="subs_window_color">Ablak szín</string>
     <string name="subs_edge_type">Él típusa</string>
     <string name="subs_font">Betűtípus</string>
-    <string name="search_provider_text_types">Keresés típusok szerint</string>
-    <string name="search_provider_text_providers">Keresés szolgáltatók szerint</string>
     <string name="benene_count_text">%d Banán adva a fejlesztőknek</string>
     <string name="subs_download_languages">Nyelvek letöltése</string>
     <string name="subs_hold_to_reset_to_default">Tartsa lenyomva az alapértelmezett érték visszaállításához</string>
@@ -136,7 +123,6 @@
     <string name="show_fillers_settings">Filler epizódok mutatása animéknél</string>
     <string name="show_trailers_settings">Előzetesek megjelenítése</string>
     <string name="redo_setup_process">Telepítési folyamat megismétlése</string>
-    <string name="anim">Anime applikáció ugyanazoktól a fejlesztőktől</string>
     <string name="lightnovel">Light novel applikáció ugyanazoktól a fejlesztőktől</string>
     <string name="app_language">Alkalmazás nyelve</string>
     <string name="episode">Epizód</string>
@@ -148,13 +134,10 @@
     <string name="episode_short">Ep</string>
     <string name="no_episodes_found">Nem található epizód</string>
     <string name="delete_file">Fájl törlése</string>
-    <string name="resume_time_left" formatted="true">%dp \nhátra</string>
-    <string name="duration">Időtartam</string>
     <string name="free_storage">Elérhető</string>
     <string name="used_storage">Használatban</string>
     <string name="app_storage">Alkalmazás</string>
     <string name="status_completed">Befejezve</string>
-    <string name="rating">Értékelés</string>
     <string name="cartoons">Rajzfilmek</string>
     <string name="livestreams">Élőadások</string>
     <string name="action_default">Alapértelmezett</string>
@@ -188,8 +171,6 @@
     <string name="kitsu_settings">Poszterek megjelenítése Kitsu-ról</string>
     <string name="pref_filter_search_quality">Kiválasztott videóminőségek elrejtése keresési eredményekbe</string>
     <string name="automatic_plugin_updates">Automatikus bővítményfrissítések</string>
-    <string name="automatic_plugin_download">Bővítmények automatikus letöltése</string>
-    <string name="automatic_plugin_download_summary">Automatikusan telepíti az összes még nem telepített bővítményt a hozzáadott tárolókból.</string>
     <string name="updates_settings">Alkalmazás frissítések megjelenítése</string>
     <string name="updates_settings_des">Automatikusan keressen új frissítéseket indításkor.</string>
     <string name="github">Github</string>
@@ -197,7 +178,6 @@
     <string name="benene">Adj Banánt a fejlesztőknek</string>
     <string name="no_chromecast_support_toast">Ez a szolgáltató nem támogatja a Chromecast-ot</string>
     <string name="no_links_found_toast">Nem található link</string>
-    <string name="copy_link_toast">A link vágólapra másolva</string>
     <string name="play_episode_toast">Epizód lejátszása</string>
     <string name="subs_default_reset_toast">Alapértelmezett értékre visszaállítása</string>
     <string name="season">Évad</string>
@@ -207,13 +187,11 @@
     <string name="delete_message" formatted="true">Ezzel véglegesen törli a %s \nBiztosan törli?</string>
     <string name="status_ongoing">Folyamatban levő</string>
     <string name="year">Év</string>
-    <string name="site">Webhely</string>
     <string name="synopsis">Összegzés</string>
     <string name="no_subtitles">Nincsenek feliratok</string>
     <string name="remote_error">Távoli hiba</string>
     <string name="render_error">Render hiba</string>
     <string name="unexpected_error">Váratlan lejátszó hiba</string>
-    <string name="storage_error">Letöltés hiba, ellenőrizze a tárolási engedélyeket</string>
     <string name="episode_action_chromecast_episode">Chromecast epizód</string>
     <string name="episode_action_chromecast_mirror">Chromecast mirror</string>
     <string name="episode_action_play_in_app">Lejátszás az alkalmazásban</string>
@@ -233,15 +211,10 @@
     <string name="double_tap_to_seek_amount_settings">Lejátszó keresési értéke (Másodpercben)</string>
     <string name="double_tap_to_seek_settings_des">Koppintson kétszer a jobb vagy bal oldalra az előre vagy hátra ugráshoz</string>
     <string name="double_tap_to_pause_settings_des">Koppintson kétszer középre a szüneteltetéshez</string>
-    <string name="use_system_brightness_settings">Rendszer fényerejének használata</string>
-    <string name="use_system_brightness_settings_des">Rendszer fényerejének használata az appban a sötét átfedés helyett</string>
     <string name="episode_sync_settings">Előrehaladás frissítése</string>
     <string name="episode_sync_settings_des">Automatikusan szinkronizálja az aktuális epizód előrehaladását</string>
     <string name="restore_settings">Adatok visszaállítása biztonsági mentésből</string>
-    <string name="restore_success">Biztonsági mentés betöltve</string>
-    <string name="settings_info">Információ</string>
     <string name="resume">Folytatás</string>
-    <string name="go_back_30">-30</string>
     <string name="update_started">Frissítés elkezdődött</string>
     <string name="restore_failed_format" formatted="true">Nem sikerült visszaállítani az adatokat a %s fájlból</string>
     <string name="backup_failed">Tárolási engedélyek hiányoznak. Kérjük próbálja újra.</string>
@@ -272,7 +245,6 @@
     <string name="pref_category_app_updates">Alkalmazásfrissítések</string>
     <string name="category_providers">Szolgáltatók</string>
     <string name="pref_category_ui_features">Funkciók</string>
-    <string name="watch_quality_pref_data">Előnyben részesített videóminőség (mobilinternet)</string>
     <string name="limit_title">Videolejátszó cím max karakterek</string>
     <string name="jsdelivr_enabled">Nem sikerült elérni a GitHubot, a jsdelivr proxy bekapcsolva…</string>
     <string name="pref_category_extensions">Bővítmények</string>
@@ -283,27 +255,21 @@
     <string name="category_provider_test">Szolgáltató teszt</string>
     <string name="test_failed">Sikertelen</string>
     <string name="video_disk_description">Problémákat okoz, ha túl magasra van állítva az alacsony tárhellyel rendelkező eszközökön, például az Android TV-n.</string>
-    <string name="enable_nsfw_on_providers">Korhatáros tartalmak engedélyezése a támogatott kiegészítőknél</string>
     <string name="category_ui">Elrendezés</string>
     <string name="jsdelivr_proxy">GitHub Proxy</string>
     <string name="pref_category_player_features">Lejátszó funkciók</string>
-    <string name="watch_quality_pref">Előnyben részesített videóminőség (WiFi-n)</string>
     <string name="dns_pref_summary">Hasznos az internetszolgáltató blokkjainak megkerüléséhez</string>
     <string name="pref_category_player_layout">Elrendezés</string>
     <string name="test_passed">Sikerült</string>
-    <string name="nginx_url_pref">NGINX szerver URL-címe</string>
     <string name="display_subbed_dubbed_settings">Szinkronizált/feliratozott animék megjelenítése</string>
-    <string name="pref_category_defaults">Alapértelmezettek</string>
     <string name="random_button_settings_desc">Véletlenszerű gomb megjelenítése a Könyvtárban és Főoldalon</string>
     <string name="download_path_pref">Letöltési útvonal</string>
     <string name="pref_category_cache">Gyorsítótár</string>
     <string name="provider_lang_settings">Kiegészítők nyelvei</string>
-    <string name="test_log">Napló</string>
     <string name="library">Könyvtár</string>
     <string name="pref_category_bypass">internetszolgáltató-kikerülések</string>
     <string name="video_buffer_size_settings">Videó buffer méret</string>
     <string name="video_buffer_length_settings">Videó buffer hossza</string>
-    <string name="limit_title_rez">Videolejátszó felbontása</string>
     <string name="video_buffer_disk_settings">Videó gyorsítótár a lemezen</string>
     <string name="pref_category_backup">Biztonsági mentés</string>
     <string name="pref_category_subtitles">Feliratok</string>
@@ -314,7 +280,6 @@
     <string name="video_ram_description">Összeomlást okoz, ha túl magasra van állítva a kevés memóriával rendelkező eszközökön, például az Android TV-n.</string>
     <string name="player_load_subtitles_online">Betöltés az internetről</string>
     <string name="video_tracks">Videósávok</string>
-    <string name="apply_on_restart">Alkalmazás újraindításkor</string>
     <string name="safe_mode_description">Az összes bővítményt kikapcsoltuk egy összeomlás miatt, hogy segítsünk megtalálni a problémát okozót.</string>
     <string name="extension_authors">Szerzők</string>
     <string name="extension_types">Támogatott</string>
@@ -322,7 +287,6 @@
     <string name="sort_updated_new">Frissítve (újabbtól a régebbihez)</string>
     <string name="empty_library_no_accounts_message">Úgy tűnik, a könyvtárad üres :( \nJelentkezz be egy könyvtár fiókba, vagy adj hozzá műsorokat a helyi könyvtárodhoz.</string>
     <string name="empty_library_logged_in_message">Úgy tűnik, ez a lista üres, próbálj meg egy másikra váltani.</string>
-    <string name="max">Max</string>
     <string name="quality_4k">4K</string>
     <string name="quality_sdr">SDR</string>
     <string name="create_account">Fiók létrehozása</string>
@@ -344,7 +308,6 @@
     <string name="app_layout">Alkalmazás elrendezés</string>
     <string name="upload_sync">Szinkronizálás</string>
     <string name="authenticated_user_fail" formatted="true">Nem sikerült bejelentkezni a %s-nál</string>
-    <string name="min">Min</string>
     <string name="subtitle_offset_hint">1000 ms</string>
     <string name="recommended">Ajánlott</string>
     <string name="actor_main">Fő</string>
@@ -368,7 +331,6 @@
     <string name="subscription_list_name">Feliratkozva</string>
     <string name="subtitle_offset_extra_hint_later_format">Használd ezt, ha a feliratok %d ms-sel korábban jelennek meg</string>
     <string name="category_player">Lejátszó</string>
-    <string name="resolution_and_title">Felbontás és cím</string>
     <string name="player_pref">Előnyben részesített videolejátszó</string>
     <string name="sort_rating_asc">Értékelés (alacsonyabbtól a magasabbig)</string>
     <string name="subtitle_offset_title">Felirat késleltetése</string>
@@ -395,7 +357,6 @@
     <string name="player_load_subtitles">Betöltés fájlból</string>
     <string name="quality_hdr">HDR</string>
     <string name="app_layout_subtext">Az alkalmazás megjelenésének módosítása, hogy az megfeleljen az eszközödnek</string>
-    <string name="view_public_repositories_button_short">Nyilvános lista</string>
     <string name="extension_status">Állapot</string>
     <string name="skip_type_recap">Összefoglaló</string>
     <string name="sync_score_format" formatted="true">%d / 10</string>
@@ -427,17 +388,14 @@
     <string name="remove_site_pref">Webhely eltávolítása</string>
     <string name="example_email">hello@vilag.com</string>
     <string name="setup_extensions_subtext">Töltse le a használni kívánt webhelyek listáját</string>
-    <string name="view_public_repositories_button">Közösségi tárolók megtekintése</string>
     <string name="single_plugin_disabled" formatted="true">%s (Letiltva)</string>
     <string name="audio_tracks">Hangsávok</string>
     <string name="safe_mode_crash_info">Összeomlási információk megtekintése</string>
     <string name="player_settings_play_in_app">Belső lejátszó</string>
     <string name="all_languages_preference">Minden nyelv</string>
-    <string name="added_sync_format" formatted="true">%s hozzáadva</string>
     <string name="plugin_deleted">Bővítmény törölve</string>
     <string name="extension_language">Nyelv</string>
     <string name="account">Fiók</string>
-    <string name="extras">Extrák</string>
     <string name="delete_repository">Tároló törlése</string>
     <string name="plugins_disabled" formatted="true">%d letiltva</string>
     <string name="yes">Igen</string>
@@ -459,7 +417,6 @@
     <string name="setup_done">Kész</string>
     <string name="extensions">Bővítmények</string>
     <string name="add_repository">Tároló hozzáadása</string>
-    <string name="repository_name_hint">Tároló neve</string>
     <string name="repository_url_hint">Repó URL</string>
     <string name="plugin_loaded">Bővítmény betöltve</string>
     <string name="plugin_downloaded">Bővítmény letöltve</string>
@@ -487,10 +444,8 @@
     <string name="tv_layout">TV elrendezés</string>
     <string name="automatic">Automatikus</string>
     <string name="android_tv_interface_on_seek_settings_summary">Az átugrás mértéke, amikor a lejátszó látható</string>
-    <string name="automatic_plugin_download_mode_title">Válassza ki a módot a pluginek letöltésének szűréséhez</string>
     <string name="backup_frequency">Mentési gyakoriság</string>
     <string name="sync_score">Értékelt</string>
-    <string name="disable">Kikapcsolás</string>
     <string name="quality_cam_rip">Kamera Rip</string>
     <string name="skip_type_op">Nyitás</string>
     <string name="quality_workprint">WP</string>
@@ -500,7 +455,6 @@
     <string name="speed_setting_summary">Sebesség opció megjelenítése a lejátszóban</string>
     <string name="test_extensions">Minden kiegészítő tesztelése</string>
     <string name="test_extensions_summary">Ez a teszt szigorúan fejlesztők számára készült, nem alkalmas egyes kiegészítők működésének visszaigazolására.</string>
-    <string name="login_format" formatted="true">%1$s %2$s</string>
     <string name="quality_ts">TS</string>
     <string name="action_subscribe">Feliratkozás</string>
     <string name="action_unsubscribe">Leiratkozás</string>
@@ -526,13 +480,11 @@
     <string name="skip_type_mixed_ed">Kevert zárás</string>
     <string name="skip_type_mixed_op">Kevert nyitás</string>
     <string name="help">Segítség</string>
-    <string name="profiles">Profilok</string>
     <string name="action_remove_from_favorites">Eltávolítás kedvencekből</string>
     <string name="enter_current_pin">Adja meg a jelenlegi PIN-t</string>
     <string name="quality_profile_help">Itt beállíthatja hogyan rendezze el a forrásokat. Ha egy videónak nagyobb a prioritása, előbb fog megjelenni a listában. A forrás prioritás és a minőség prioritás együttes értéke adja ki a videó prioritást. \n \nForrás A: 3 \nMinőség B: 7 \nEzek összértéke egy 10-es videó prioritást eredményez. \n \nFIGYELEM: Ha az összeg több mint 10, a lejátszó nem tölt be mást ha már a link betöltésre került!</string>
     <string name="duplicate_message_multiple" formatted="true">Potenciálisan dupla elemek a könyvtárjában: \n \n%s \n \nSzeretné hozzáadni ezt az elemet mindenképpen, ezzel felülírva a jelenlegit, vagy visszavonja a műveletet?</string>
     <string name="skip_startup_account_select_pref">Fiók választás kihagyása belépéskor</string>
-    <string name="use_default_account">Használjon alapértelmezett fiókot</string>
     <string name="rotate_video">Elforgatás</string>
     <string name="profile_background_des">Profil háttér</string>
     <string name="favorites_list_name">Kedvencek</string>
@@ -548,7 +500,6 @@
     <string name="logged_account" formatted="true">Belépve mint %s</string>
     <string name="rotate_video_desc">Jelenítsen meg egy kapcsolót a képorientáció váltáshoz</string>
     <string name="duplicate_title">Potenciális Dupla Találat</string>
-    <string name="enter_pin_with_name" formatted="true">Adja meg a PIN-t a %s-hoz</string>
     <string name="pin">PIN</string>
     <string name="pin_error_incorrect">Hibás PIN. Próbálja újra.</string>
     <string name="unable_to_inflate">A UI hibásan jelenítődött meg, ez egy JELENTŐS BUG ezért kérjük jelentse be %s</string>
@@ -566,7 +517,6 @@
     <string name="episode_upcoming_format" formatted="true">Hamarosan érkezik a(z) %s</string>
     <string name="toast_copied">Másolva!</string>
     <string name="next_season_episode_format" formatted="true">A(z) %1$d. évad %2$d. epizódja megjelenik ekkor</string>
-    <string name="play_from_beginning_img_des">Lejátszás az elejétől</string>
     <string name="downloads_empty">Jelenleg nincs letöltés.</string>
     <string name="downloads_delete_select">Válassza ki a Törlendő Elemeket</string>
     <string name="offline_file">Elérhető offline megtekintésre</string>

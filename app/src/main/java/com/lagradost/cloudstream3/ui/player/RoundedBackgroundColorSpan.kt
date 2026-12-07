@@ -82,8 +82,7 @@ class RoundedBackgroundColorSpan(
 
         val center = (left + right).toFloat() * 0.5f
 
-        // I know this is not how you actually do it, but fuck it.
-        // You have to override the subtitle painter to get all the correct value
+        // Approximation: exact values would require overriding the subtitle painter.
         val textLeft = when (alignment) {
             Alignment.ALIGN_NORMAL -> {
                 0.0f

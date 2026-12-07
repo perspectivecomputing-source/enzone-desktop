@@ -64,19 +64,6 @@ class ChromecastSubtitlesFragment : BaseFragment<ChromecastSubtitleSettingsBindi
     companion object {
         val applyStyleEvent = Event<SaveChromeCaptionStyle>()
 
-        //fun Context.fromSaveToStyle(data: SaveChromeCaptionStyle): CaptionStyleCompat {
-        //    return CaptionStyleCompat(
-        //        data.foregroundColor,
-        //        data.backgroundColor,
-        //        data.windowColor,
-        //        data.edgeType,
-        //        data.edgeColor,
-        //        if (typeface == null) Typeface.SANS_SERIF else ResourcesCompat.getFont(
-        //            this,
-        //            typeface
-        //        )
-        //    )
-        //}
 
         fun push(activity: Activity?, hide: Boolean = true) {
             activity.navigate(R.id.global_to_navigation_chrome_subtitles, Bundle().apply {

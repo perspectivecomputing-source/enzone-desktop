@@ -13,7 +13,7 @@ public class WebView extends View {
     }
 
     public void loadUrl(String url) {
-        // No-op stub; desktop uses Playwright instead
+        // No-op stub: the desktop app has no WebView.
     }
 
     public void setWebViewClient(WebViewClient client) {

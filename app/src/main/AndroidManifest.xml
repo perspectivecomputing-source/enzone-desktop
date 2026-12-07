@@ -64,7 +64,7 @@
         <package android:name="com.biglybt.android.client" />
     </queries>
 
-    <!-- Fixes android tv fuckery -->
+    <!-- Touchscreen is optional so the app can be installed on Android TV -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />

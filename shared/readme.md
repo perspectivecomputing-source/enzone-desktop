@@ -1,11 +1,12 @@
 ## Motivation
 
 This readme is documentation for humans to understand ***why***, and ***not how*** the core architecture
-for Enzone will be designed going forward. 
+for Enzone will be designed going forward. It is adapted from the upstream CloudStream architecture notes;
+the history sections below describe the upstream project.
 
 ## Design decisions
 
-The following design decisions has been tried in the sister project QuickNovel with great success, and a 
+The following design decisions have been tried in the sister project QuickNovel with great success, and a 
 seamless porting process. For inspiration and code in a similar codebase, take a look at QuickNovel.  
 
 ### File structure
@@ -25,7 +26,7 @@ with UI elements that hijack business logic.
 
 Please also note that while it would be nice with an e.g. cross-platform downloader or video player.
 It is simply infeasible and undesirable to write such a system. Therefore, each platform should have
-a seperate implemenation of platform specific behavior that closly interop with native systems.
+a separate implementation of platform-specific behavior that closely interoperates with native systems.
 
 ### MVI
 
@@ -59,7 +60,7 @@ we should limit any copy-paste from the android project until everything is conv
 This is in part because weblate is not set up target the cross-platform compose yet. 
 
 **Styling/Themes**: In compose there is no `styles.xml`/`colors.xml`/`dimens.xml`. Therefore,
-styling is done entierly in code, but should use the exact same colors to avoid a styling mismatch 
+styling is done entirely in code, but should use the exact same colors to avoid a styling mismatch 
 when porting.
 
 **UI/UX**: The intended experience when using Enzone should be the same, but the UI should be
@@ -73,40 +74,28 @@ Mihon has one of the best FOSS codebases for Android, and has a great declarativ
 unmatched by any other tested Compose settings system. Unfortunately, this is not provided as a 
 library and is therefore instead forked by importing the exact files used. 
 
-### Why compose?
+### Why compose? (upstream history)
 
-During the lifetime of Enzone, the app has been redesigned and rewritten several times. 
+During the lifetime of upstream CloudStream, the app has been redesigned and rewritten several times.
 
 **C# Downloader → Xamarin Native → Xamarin Cross platform → Android Native XML → ViewBinding → Compose Multiplatform**
 
-We have experimented with different UI technologies such as **Blazor**, **Electron**, **PWA**, 
-**WPF**, **UWP**, **Windows Forms**, and **CLI/Console** for Enzone. 
-We have also investigated projectes written in **Flutter** and **React Native**. 
+Upstream experimented with different UI technologies such as **Blazor**, **Electron**, **PWA**,
+**WPF**, **UWP**, **Windows Forms**, and **CLI/Console**, and also investigated projects written in
+**Flutter** and **React Native**.
 
-However, none of these frameworks provided a good developer experience, that was also performant and
-cross-platform. Compose was the only real option, but did not exist until after we started on 
-Enzone 3. Android Native XML was simply the least bad option when building an Android app.
+None of these frameworks provided a good developer experience that was also performant and
+cross-platform. Compose was the only real option, but did not exist when CloudStream 3 was started.
+Android Native XML was the least bad option when building an Android app.
 
-### Enzone 4?
+### CloudStream 4
 
-The current android app is named Enzone 3, and this Compose rewrite will be named 
-Enzone 4. However, the android app will be upgraded, not replaced with Compose. It aims to be a 
-seamless and gradual rollout of updates for everyone using the Android app. Therefore, Enzone 4 
-is used to refer to the new compose UI, features, and cross-platform support.
+The upstream Android app is CloudStream 3, and the Compose rewrite is referred to as CloudStream 4
+(hence the `com.lagradost.cloudstream4` package). The Android app is upgraded gradually rather than
+replaced, so "4" refers to the Compose UI, features, and cross-platform support.
 
-## AI Usage
+## Contribution policy for core structures
 
-Due to the prevalence and popularity of LLMs, Enzone 3 has been rewritten entirely 4+ times by 
-independent actors using Compose to target desktop with different LLM models. These have not been merged, due to the 
-absolute mess of the AI generated codebase, both in code quality and performance. 
-
-Therefore, I (LagradOst) will not accept or allow any pull requests concering the Compose rewrite
-before I put the core structures are in place. The compose rewrite is supposed to be a refactor and 
-quality improvement for everyone involved, to solve the massive tech debt we already have. XML and 
-old plans forced bad design decissions, which we can improve greatly upon. However, in no part do I 
-want AI to lay the groundwork for something this important.
-
-The idea is to provide a solid staring point so it is easy for first time contributors and LLMs to
-understand and work with the code, not ship a product as fast as possible. This is not a project 
-with only one person involved. A messy AI generated codebase makes reviews and contributions very hard 
-for everyone involved. 
+Core Compose structures (state containers, ViewModels, and the preference system) should be designed
+deliberately rather than generated wholesale. The goal is a solid starting point that is easy for
+contributors to understand and review, not the fastest possible delivery.

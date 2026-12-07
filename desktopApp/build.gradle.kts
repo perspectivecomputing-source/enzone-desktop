@@ -13,7 +13,6 @@ kotlin {
             implementation(libs.bundles.compose)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.coroutines.swing)
-            implementation(libs.kotlinx.collections.immutable)
             implementation(compose.desktop.currentOs) {
                 exclude(group = "org.jetbrains.compose.material", module = "material")
             }
@@ -28,9 +27,6 @@ kotlin {
 
             // DEX → JVM for CloudStream .cs3 plugins
             implementation("de.femtopedia.dex2jar:dex-tools:2.4.35")
-
-            // Desktop WebView substitute for Cloudflare / JS plugins
-            implementation("com.microsoft.playwright:playwright:1.49.0")
 
             // Android AES-GCM substitute
             implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")

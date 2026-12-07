@@ -124,7 +124,7 @@ data class SubtitlesUpdatedEvent(
     override val source: PlayerEventSource = PlayerEventSource.Player
 ) : PlayerEvent()
 
-/** current player starts, asking for all other programs to shut the fuck up */
+/** Current player starts and requests audio focus so other apps stop playback. */
 data class RequestAudioFocusEvent(
     override val source: PlayerEventSource = PlayerEventSource.Player
 ) : PlayerEvent()
@@ -201,7 +201,6 @@ data class CurrentTracks(
     val allTextTracks: List<TextTrack>,
 )
 
-//http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
 const val ACTION_MEDIA_CONTROL = "media_control"
 const val EXTRA_CONTROL_TYPE = "control_type"
 

@@ -449,7 +449,7 @@ class SettingsGeneral : BasePreferenceFragmentCompat() {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            logError(e)
         }
     }
 }

@@ -63,7 +63,6 @@ object DownloadButtonSetup {
                             .show().setDefaultFocus()
                     } catch (e: Exception) {
                         logError(e)
-                        // ye you somehow fucked up formatting did you?
                     }
                 }
             }

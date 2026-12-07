@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Outline of the Library cube (concept C4 in `concepts/cube-library`), traced from the 500px
+ * Outline of the Library cube icon, traced from a 500px
  * reference. Pairs of x, y in reference pixels.
  */
 private val CubeOutline = floatArrayOf(

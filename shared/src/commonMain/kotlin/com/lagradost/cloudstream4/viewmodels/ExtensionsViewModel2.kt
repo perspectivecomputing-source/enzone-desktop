@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lagradost.cloudstream3.InternalAPI
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.utils.Levenshtein
 import com.lagradost.cloudstream4.AppSettings
 import com.lagradost.cloudstream4.state.ActionHandler
@@ -37,7 +38,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 @Immutable
@@ -206,7 +207,7 @@ data class FilterPlugin(
     val tvTypes: PersistentSet<TvType> = TvType.entries.toSet().toPersistentSet(),
     val repository: Uuid? = null,
     val query: PluginFilterByQuery = PluginFilterByQuery(query = ""),
-    /** We filter by the inverse, as that makes is easy to initalize it as all = {} */
+    /** We filter by the inverse, so the empty set means all languages are shown */
     val removeLanguages: PersistentSet<String> = persistentSetOf(),
     /** When true, only show plugins whose favouriteKey is in [favouriteKeys] */
     val favouritesOnly: Boolean = false,
@@ -243,7 +244,7 @@ data class DerivedRepositoryState(
      *
      * TvType.ordinal -> Int, we use an IntArray to prevent boxing and such.
      *
-     * We do not win very much having a persistantList/persitantMap here even if it is a bit more
+     * We do not gain much from a PersistentList/PersistentMap here even if it is a bit more
      * "correct".
      * */
     private val countOfTypes: IntArray = IntArray(TvType.entries.size),
@@ -383,7 +384,6 @@ data class ExtensionsState(
         state = DerivedPluginsState()
     ),
     val pluginFilter: FilterPlugin = FilterPlugin(),
-    //val repoFilter: FilterByQuery<Repository> = FilterByQuery(query = "") { it.info.name },
     val addDialog: AddRepositoryDialog? = null,
     val searchPlugins: Boolean = false,
     val updateAllPluginsDialog: PluginsUpdatingDialog? = null,
@@ -478,7 +478,6 @@ sealed class ExtensionsAction {
     data class DeletePlugin(val uuid: Uuid) : ExtensionsAction()
     data class DownloadPlugin(val uuid: Uuid) : ExtensionsAction()
 
-    //data class DownloadRepository(val repository: RepositoryInfo) : ExtensionsAction()
     data class DownloadRepositoryWithDialog(val url: String) : ExtensionsAction()
     data class SelectRepository(val uuid: Uuid?) : ExtensionsAction()
     data class SelectPlugin(val uuid: Uuid) : ExtensionsAction()
@@ -558,7 +557,6 @@ class ExtensionsViewModel2(
     private val addRepositoryDispatcher = SingleActiveQuery(dispatcher = Dispatchers.IO)
     private val updatePluginsDispatcher = SingleActiveQuery(dispatcher = Dispatchers.IO)
 
-    @OptIn(ExperimentalAtomicApi::class)
     override fun onAction(action: ExtensionsAction) {
         when (action) {
             ExtensionsAction.UpdateAllPlugins -> {
@@ -632,7 +630,8 @@ class ExtensionsViewModel2(
                                 cloudflareTesting = false,
                             )
                         }
-                    } catch (_: Throwable) {
+                    } catch (t: Throwable) {
+                        if (t !is CancellationException) logError(t)
                         updateState { copy(cloudflareTesting = false) }
                     }
                 }

@@ -48,9 +48,6 @@ class SyncViewModel : ViewModel() {
 
     // prefix, id
     private val syncs = mutableMapOf<String, String>()
-    //private val _syncIds: MutableLiveData<MutableMap<String, String>> =
-    //    MutableLiveData(mutableMapOf())
-    //val syncIds: LiveData<MutableMap<String, String>> get() = _syncIds
 
     fun getSyncs(): Map<String, String> {
         return syncs
@@ -84,7 +81,6 @@ class SyncViewModel : ViewModel() {
         Log.i(TAG, "addSync $idPrefix = $id")
 
         syncs[idPrefix] = id
-        //_syncIds.postValue(syncs)
         return true
     }
 
@@ -238,7 +234,7 @@ class SyncViewModel : ViewModel() {
         var lastError: Resource<SyncAPI.SyncResult> = Resource.Failure(false, "No data")
         val current = ArrayList(syncs.toList())
 
-        // shitty way to sort anilist first, as it has trailers while mal does not
+        // Sort AniList first because it provides trailers while MAL does not.
         if (syncs.containsKey(aniListApi.idPrefix)) {
             try { // swap can throw error
                 Collections.swap(
@@ -262,10 +258,6 @@ class SyncViewModel : ViewModel() {
                     return@ioSafe
                 } else if (resultError != null) {
 
-                    /*Log.e(
-                        TAG,
-                        "updateMetadata error $id at ${repo.idPrefix} ${result.errorString}"
-                    )*/
                     lastError = throwAbleToResource(resultError)
                 }
             }
@@ -275,7 +267,7 @@ class SyncViewModel : ViewModel() {
     }
 
     fun syncName(syncName: String): String? {
-        // fix because of bad old data :pensive:
+        // Compatibility fix for data stored by older versions.
         val realName = when (syncName) {
             "MAL" -> malApi.idPrefix
             "Kitsu" -> kitsuApi.idPrefix

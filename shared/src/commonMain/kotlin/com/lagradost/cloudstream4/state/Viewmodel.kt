@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.lagradost.cloudstream3.mvvm.logError
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
@@ -125,8 +127,8 @@ data class SingleActiveQuery(
                 withContext(dispatcher) {
                     block()
                 }
-            } catch (_: Throwable) {
-                //logError(t)
+            } catch (t: Throwable) {
+                if (t !is CancellationException) logError(t)
             }
         }
         mutex.withLock {
@@ -172,13 +174,14 @@ data class MultiActiveQuery<T>(
                 withContext(dispatcher) {
                     block()
                 }
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                if (t !is CancellationException) logError(t)
             } finally {
                 // This actually does not need a `withContext(NonCancellable)`, because if this gets
                 // canceled the callee will also clear this key. This means that it is free to skip
                 // in case of cancellation
                 mutex.withLock {
-                    // Clean up the key so we do not leek shit
+                    // Remove the finished job so the map does not accumulate stale entries.
                     queries.remove(label)
                 }
             }

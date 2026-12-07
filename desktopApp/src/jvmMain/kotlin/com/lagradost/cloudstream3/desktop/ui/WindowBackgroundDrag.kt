@@ -28,6 +28,9 @@ import kotlin.math.hypot
  * Interactive children (buttons, text fields, sliders, menus, scrollables) keep working
  * because this gesture only claims the pointer after touch-slop **and** only when no
  * child consumed the event in [PointerEventPass.Final].
+ *
+ * Never call NSWindow `setMovableByWindowBackground:` / `setMovable:` through JNA from
+ * the AWT thread instead — that aborts with `_postWindowNeedsToResetDragMargins`.
  */
 @Composable
 fun WindowScope.WindowBackgroundDragHost(

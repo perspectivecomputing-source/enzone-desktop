@@ -133,11 +133,6 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
         }
     }
 
-//    private fun hasNoFocus(): Boolean {
-//        val focus = activity?.currentFocus
-//        if (focus == null || !focus.isVisible) return true
-//        return focus == binding?.resultRoot
-//    }
 
     /**
      * Force focus any play button.
@@ -384,10 +379,6 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
                 nextDown = FOCUS_SELF,
             )
 
-            /*.layoutManager =
-                LinearListLayout(resultEpisodes.context, resultEpisodes.isRtl()).apply {
-                    setVertical()
-                }*/
 
             resultReloadConnectionerror.setOnClickListener {
                 viewModel.load(
@@ -412,9 +403,6 @@ class ResultFragmentTv : BaseFragment<FragmentResultTvBinding>(
                 // Always escape focus
                 if (hasFocus) binding.resultBookmarkButton.requestFocus()
             }
-            //resultBack.setOnClickListener {
-            //    activity?.popCurrentPage()
-            //}
 
             resultRecommendationsList.spanCount = 8
             resultRecommendationsList.setRecycledViewPool(SearchAdapter.sharedPool)

@@ -27,7 +27,7 @@ abstract class NoStateAdapter<T : Any>(
 /** Creates a new shared pool, using the supplied lambda as a constructor.
  *
  * The reason for this complicated structure is that a pool should not be shared between contexts
- * as it makes coil fuck up, and theming.
+ * as it breaks Coil image loading and theming.
  * */
 fun newSharedPool(lambda: RecyclerView.RecycledViewPool.() -> Unit = { }): Pair<WeakHashMap<Context, RecyclerView.RecycledViewPool>, RecyclerView.RecycledViewPool.() -> Unit> =
     WeakHashMap<Context, RecyclerView.RecycledViewPool>() to lambda

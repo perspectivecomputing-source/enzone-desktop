@@ -146,11 +146,8 @@ class PluginsFragment : BaseFragment<FragmentPluginsBinding>(
                 }
             })
         }
-//        searchView?.onActionViewCollapsed = {
-//            pluginViewModel.search(null)
-//        }
 
-        // Because onActionViewCollapsed doesn't wanna work we need this workaround :(
+        // Workaround: onActionViewCollapsed is not called reliably.
 
         binding.pluginRecyclerView.apply {
             setLinearListLayout(

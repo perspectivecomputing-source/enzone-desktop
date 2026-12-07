@@ -80,7 +80,6 @@ import com.lagradost.cloudstream3.ui.player.CS3IPlayer.Companion.preferredAudioT
 import com.lagradost.cloudstream3.ui.player.CustomDecoder.Companion.updateForcedEncoding
 import com.lagradost.cloudstream3.ui.player.PlayerSubtitleHelper.Companion.toSubtitleMimeType
 import com.lagradost.cloudstream3.ui.player.source_priority.LinkSource
-import com.lagradost.cloudstream3.ui.player.source_priority.ProfileSettings
 import com.lagradost.cloudstream3.ui.player.source_priority.QualityDataHelper
 import com.lagradost.cloudstream3.ui.player.source_priority.QualityDataHelper.getLinkPriority
 import com.lagradost.cloudstream3.ui.player.source_priority.QualityProfileDialog
@@ -100,7 +99,6 @@ import com.lagradost.cloudstream3.ui.settings.Globals.TV
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen.launchSafe
 import com.lagradost.cloudstream3.ui.subtitles.SUBTITLE_AUTO_SELECT_KEY
-import com.lagradost.cloudstream3.ui.subtitles.SubtitlesFragment
 import com.lagradost.cloudstream3.ui.subtitles.SubtitlesFragment.Companion.getAutoSelectLanguageTagIETF
 import com.lagradost.cloudstream3.ui.subtitles.SubtitlesFragmentDialog2
 import com.lagradost.cloudstream3.utils.AppContextUtils.getShortSeasonText
@@ -136,7 +134,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.Serializable
-import java.lang.ref.WeakReference
 import java.util.Calendar
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -215,7 +212,6 @@ class GeneratorPlayer : FullScreenPlayer() {
         }
 
         currentSelectedSubtitles = subtitle
-        //Log.i(TAG, "setSubtitles = $subtitle")
         return player.setPreferredSubtitles(subtitle)
     }
 
@@ -675,7 +671,7 @@ class GeneratorPlayer : FullScreenPlayer() {
 
         val currentTempMeta = getMetaData()
 
-        // bruh idk why it is not correct
+        // The XML tint does not apply the accent color, so it is set programmatically.
         val color =
             ColorStateList.valueOf(context.colorFromAttribute(androidx.appcompat.R.attr.colorAccent))
         binding.searchLoadingBar.progressTintList = color
@@ -752,7 +748,7 @@ class GeneratorPlayer : FullScreenPlayer() {
                     }
                     val max = results.maxOfOrNull { it.size } ?: return@ioSafe
 
-                    // very ugly
+                    // Interleave provider results round-robin.
                     val items = ArrayList<AbstractSubtitleEntities.SubtitleEntity>()
                     val arrays = results.size
                     for (index in 0 until max) {
@@ -761,7 +757,6 @@ class GeneratorPlayer : FullScreenPlayer() {
                         }
                     }
 
-                    // ugly ik
                     activity?.runOnUiThread {
                         setSubtitlesList(items)
                         binding.searchLoadingBar.hide()
@@ -920,7 +915,6 @@ class GeneratorPlayer : FullScreenPlayer() {
 
                 val file = SafeFile.fromUri(ctx, uri)
                 val fileName = file?.name()
-                println("Loaded subtitle file. Selected URI path: $uri - Name: $fileName")
                 // DO NOT REMOVE THE FILE EXTENSION FROM NAME, IT'S NEEDED FOR MIME TYPES
                 val name = fileName ?: uri.toString()
 
@@ -1012,7 +1006,6 @@ class GeneratorPlayer : FullScreenPlayer() {
     override fun showMirrorsDialogue() {
         try {
             currentSelectedSubtitles = player.getCurrentPreferredSubtitle()
-            //println("CURRENT SELECTED :$currentSelectedSubtitles of $currentSubs")
             context?.let { ctx ->
                 val isPlaying = player.getIsPlaying()
                 player.handleEvent(CSPlayerEvent.Pause, PlayerEventSource.UI)
@@ -1263,7 +1256,7 @@ class GeneratorPlayer : FullScreenPlayer() {
 
                         // Cheeky way of getting the view at that position to click it
                         // to avoid keeping track of the various footers.
-                        // getChildAt() gives null :(
+                        // getChildAt() returns null here
                         val child = subtitleList.adapter.getView(which, null, subtitleList)
                         child?.performClick()
                     } else {
@@ -1407,7 +1400,6 @@ class GeneratorPlayer : FullScreenPlayer() {
 
     override fun showTracksDialogue() {
         try {
-            //println("CURRENT SELECTED :$currentSelectedSubtitles of $currentSubs")
             context?.let { ctx ->
                 val tracks = player.getVideoTracks()
 
@@ -1427,7 +1419,6 @@ class GeneratorPlayer : FullScreenPlayer() {
 
                 fixSystemBarsPadding(binding.root)
 
-                // selectTracksDialog = tracksDialog
 
                 val videosList = binding.videoTracksList
                 val audioList = binding.autoTracksList
@@ -1470,7 +1461,6 @@ class GeneratorPlayer : FullScreenPlayer() {
 
                 trackDialog.setOnDismissListener {
                     dismiss()
-                    // selectTracksDialog = null
                 }
 
                 var audioIndexStart = currentAudioTracks.indexOfFirst { track ->
@@ -1858,7 +1848,6 @@ class GeneratorPlayer : FullScreenPlayer() {
     }
 
     private fun autoSelectSubtitles() {
-        //Log.i(TAG, "autoSelectSubtitles")
         safe {
             if (!autoSelectFromSettings()) {
                 autoSelectFromDownloads()
@@ -2070,9 +2059,6 @@ class GeneratorPlayer : FullScreenPlayer() {
         playerBinding?.skipChapterButton?.apply {
             val showWidth = 170.toPx
             val noShowWidth = 10.toPx
-            //if((show && width == showWidth) || (!show && width == noShowWidth)) {
-            //    return
-            //}
             val to = if (show) showWidth else noShowWidth
             val from = if (!show) showWidth else noShowWidth
 
@@ -2345,9 +2331,6 @@ class GeneratorPlayer : FullScreenPlayer() {
 
                 is Resource.Success -> {
                     // provider returned false
-                    //if (it.value != true) {
-                    //    showToast(activity, R.string.unexpected_error, Toast.LENGTH_SHORT)
-                    //}
                     startPlayer()
                 }
 

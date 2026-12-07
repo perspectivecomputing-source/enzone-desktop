@@ -1,10 +1,8 @@
 package com.lagradost.cloudstream4.theme
 
-import android.content.Context
 import android.os.Build
-import androidx.preference.PreferenceManager
 
-/** TODO: This should be replaced with a better system */
+/** Maps stored theme preference values to theme enums. TODO: Replace with typed preferences. */
 
 fun perfToMode(perf: String?) =
     when (perf) {
@@ -59,14 +57,4 @@ fun perfToColor(perf : String?) = when (perf) {
     }
 
     else -> CloudStreamPrimaryColor.NORMAL
-}
-
-fun Context.loadThemeMode(): CloudStreamThemeMode {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    return perfToMode(prefs.getString("theme_key", "AmoledLight"))
-}
-
-fun Context.loadPrimaryColor(): CloudStreamPrimaryColor {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    return perfToColor(prefs.getString("primary_color_key", "Normal"))
 }

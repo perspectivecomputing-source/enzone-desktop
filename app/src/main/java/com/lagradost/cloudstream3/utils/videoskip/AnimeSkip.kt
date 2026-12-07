@@ -166,7 +166,6 @@ class AnimeSkip : SkipAPI() {
     override val supportedTypes: Set<TvType> = setOf(TvType.Anime, TvType.OVA)
 
     val auth = PlainAuthRepo(animeSkipApi)
-    //val clientId = "ZGfO0sMF3eCwLYf8yMSCJjlynwNGRXWE"
 
     companion object {
         const val MIN_LENGTH: Int = 4
@@ -349,7 +348,7 @@ class AnimeSkip : SkipAPI() {
         }
         pending?.let { pending ->
             result.add(pending.copy(endMs = episodeDurationMs))
-            /** Base duration = fucked */
+            // The final stamp ends at the episode duration, which may be inaccurate.
         }
 
         return result
