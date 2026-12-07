@@ -24,7 +24,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: macos-dmg
+  # Keep development and main from cancelling each other while a Mac runner is scarce.
+  group: macos-dmg-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -32,7 +33,11 @@ permissions:
 
 jobs:
   dmg:
+    # Needs an Apple Silicon Mac so the published app matches what users install.
+    # Hosted arm64 runners are scarce; if the job never starts, rebuild locally
+    # with scripts/release-dmg.sh and: gh release upload <tag> dist/Enzone-macOS.dmg --clobber
     runs-on: macos-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
 
