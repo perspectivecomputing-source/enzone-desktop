@@ -21,7 +21,10 @@ for arg in "$@"; do
   esac
 done
 
-if [[ -x "$ROOT/.jdks/temurin-21.jdk/Contents/Home/bin/java" ]]; then
+# GitHub Actions sets JAVA_HOME. Local machines use a vendored or Homebrew JDK.
+if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/jlink" ]]; then
+  :
+elif [[ -x "$ROOT/.jdks/temurin-21.jdk/Contents/Home/bin/java" ]]; then
   export JAVA_HOME="$ROOT/.jdks/temurin-21.jdk/Contents/Home"
 elif [[ -x /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home/bin/java ]]; then
   export JAVA_HOME="/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
