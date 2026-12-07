@@ -80,7 +80,6 @@ class InAppPlayerController private constructor(
 
     fun play(
         link: ExtractorLink,
-        subtitles: List<String>,
         history: WatchHistory,
         onError: (String) -> Unit = {},
         onPlaying: () -> Unit = {},
@@ -107,9 +106,6 @@ class InAppPlayerController private constructor(
                 "referer" -> options += ":http-referrer=$value"
                 else -> options += ":http-extra-headers=$key: $value"
             }
-        }
-        subtitles.filter { it.isNotBlank() }.forEach { sub ->
-            options += ":sub-file=$sub"
         }
         if (startSec > 0) {
             options += ":start-time=$startSec"
